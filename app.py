@@ -907,27 +907,30 @@ elif page == "Corporate Analysis":
             key="corporate_pdf"
         )
 
-
-
-
         
-st.markdown("""
-<div style="
-    background:#17243a;
-    border:1px solid #344760;
-    border-radius:10px;
-    padding:12px 16px;
-    margin-bottom:10px;
-">
-    <div style="color:#5eead4;font-size:12px;font-weight:700;letter-spacing:1px;">
-        UPLOAD INSTRUCTIONS
-    </div>
-    <div style="color:#f1f5f9;font-size:14px;margin-top:5px;">
-        Upload a company financial statement in PDF format.
-        Maximum file size: 200 MB.
-    </div>
-</div>
-""", unsafe_allow_html=True)
+        st.markdown("""
+        <div style="
+            background:#17243a;
+            border:1px solid #344760;
+            border-radius:10px;
+            padding:12px 16px;
+            margin-bottom:10px;
+        ">
+            <div style="color:#5eead4;font-size:12px;font-weight:700;letter-spacing:1px;">
+                UPLOAD INSTRUCTIONS
+            </div>
+            <div style="color:#f1f5f9;font-size:14px;margin-top:5px;">
+                Upload a company financial statement in PDF format.
+                Maximum file size: 200 MB.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        if uploaded_corporate_pdf is not None:
+
+
+
+
 
 
         if uploaded_corporate_pdf is not None:
