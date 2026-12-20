@@ -869,7 +869,15 @@ elif page == "Reports":
         utilisation, total_debt, debt_income = calculate_personal_indicators(pdf_values)
         report_lines += [f"Credit utilisation: {'Not available' if utilisation is None else f'{utilisation * 100:.2f}%'}", f"Total listed debt: {'Not available' if total_debt is None else total_debt}", f"Debt / monthly income: {'Not available' if debt_income is None else f'{debt_income:.2f}x'}"]
     if not latest and not pdf_values:
-        st.info("No analysis is available yet. Run an individual analysis or upload a PDF first.")
+        st.markdown("""
+<div style="background:#17243a;border:1px solid #2dd4bf;border-left:4px solid #2dd4bf;border-radius:10px;padding:14px 18px;margin:12px 0;">
+    <div style="color:#f1f5f9;font-size:14px;line-height:1.6;">
+        No analysis is available yet. Run an individual analysis or upload a PDF first.
+    </div>
+</div>
+""", unsafe_allow_html=True)
+        
+          
     else:
         report_text = "\n".join(report_lines)
         st.text_area("Report preview", report_text, height=300)
