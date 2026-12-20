@@ -266,15 +266,15 @@ if submitted:
 
     st.divider()
     st.header("Prediction Analysis")
-        st.subheader("Why did the model make this prediction?")
+         st.subheader("Why did the model make this prediction?")
 
-    shap_values = explainer(input_df)
-    default_shap_values = shap_values[:, :, default_index]
+shap_values = explainer(input_df)
+default_shap_values = shap_values[:, :, default_index]
 
-    fig = plt.figure()
-    shap.plots.waterfall(default_shap_values[0], show=False)
-    st.pyplot(fig, clear_figure=True)
-    plt.close(fig)
+fig = plt.figure()
+shap.plots.waterfall(default_shap_values[0], show=False)
+st.pyplot(fig, clear_figure=True)
+plt.close(fig)
 
     col1, col2 = st.columns(2)
 
