@@ -282,6 +282,27 @@ div[data-testid="stExpander"] summary {
 .stApp [data-testid="stMarkdownContainer"] code {
     color: #5eead4 !important;
 }
+
+/* Fix text inside number input fields */
+.stApp div[data-testid="stNumberInput"] input,
+.stApp div[data-testid="stNumberInput"] input[type="number"] {
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+}
+
+/* Keep the input background white */
+.stApp div[data-testid="stNumberInput"] div[data-baseweb="input"] {
+    background-color: #ffffff !important;
+}
+
+/* Fix disabled or prefilled number inputs too */
+.stApp div[data-testid="stNumberInput"] input:disabled {
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+    opacity: 1 !important;
+}
     </style>
     """,
     unsafe_allow_html=True,
