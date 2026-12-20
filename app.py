@@ -832,7 +832,14 @@ elif page == "Explainable AI":
             except Exception as exc:
                 st.error(f"Could not render the SHAP explanation: {exc}")
         else:
-            st.info("Run an analysis in Individual Credit Analysis to see a local SHAP explanation here.")
+            st.markdown("""
+<div style="background:#17243a;border:1px solid #2dd4bf;border-left:4px solid #2dd4bf;border-radius:10px;padding:14px 18px;margin:12px 0;">
+    <div style="color:#f1f5f9;font-size:14px;line-height:1.6;">
+        Run an analysis in Individual Credit Analysis to see a local SHAP explanation here.
+    </div>
+</div>
+""", unsafe_allow_html=True)
+            
 
 # --------------------- Reports ------------------------------
 elif page == "Reports":
