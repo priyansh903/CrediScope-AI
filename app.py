@@ -24,25 +24,50 @@ MODEL_PATH = "creditscope_model.pkl"
 
 # ---------------------------- Styling -----------------------
   
+
 st.markdown(
     """
     <style>
-    /* ===== CrediScope AI | Premium FinTech Theme ===== */
-
     :root {
         --bg: #0b1120;
         --surface: #111c2e;
         --surface-2: #17243a;
-        --border: #263750;
-        --text: #e8eef7;
-        --muted: #94a3b8;
+        --border: #344760;
+        --text: #f1f5f9;
+        --muted: #cbd5e1;
         --teal: #2dd4bf;
-        --gold: #d6b56d;
     }
 
     .stApp {
-        background: linear-gradient(135deg, #0b1120 0%, #101b2d 100%);
-        color: var(--text);
+        background: linear-gradient(135deg, #0b1120, #101b2d);
+        color: #f1f5f9 !important;
+    }
+
+    /* Global text visibility */
+    .stApp p,
+    .stApp label,
+    .stApp li,
+    .stApp span,
+    .stApp div,
+    .stApp small {
+        color: #e2e8f0;
+    }
+
+    .stMarkdown,
+    .stMarkdown p,
+    .stMarkdown li,
+    .stMarkdown span {
+        color: #e2e8f0 !important;
+    }
+
+    .stCaption,
+    [data-testid="stCaptionContainer"] {
+        color: #cbd5e1 !important;
+    }
+
+    h1, h2, h3, h4, h5 {
+        color: #ffffff !important;
+        font-weight: 650 !important;
     }
 
     .block-container {
@@ -51,40 +76,26 @@ st.markdown(
         max-width: 1400px;
     }
 
-    /* Headings */
-    h1, h2, h3, h4 {
-        color: #f1f5f9 !important;
-        font-weight: 650 !important;
-        letter-spacing: -0.4px;
-    }
-
-    p, label, span {
-        color: inherit;
-    }
-
     /* Sidebar */
     section[data-testid="stSidebar"] {
         background: #0d1728;
-        border-right: 1px solid #263750;
+        border-right: 1px solid #344760;
     }
 
-    section[data-testid="stSidebar"] h1,
-    section[data-testid="stSidebar"] h2,
-    section[data-testid="stSidebar"] h3 {
-        color: #e8eef7 !important;
+    section[data-testid="stSidebar"] * {
+        color: #e2e8f0 !important;
     }
 
-    /* Metric cards */
+    /* Metrics */
     div[data-testid="stMetric"] {
-        background: linear-gradient(145deg, #17243a, #111c2e);
-        border: 1px solid #2a3c55;
+        background: #17243a;
+        border: 1px solid #344760;
         padding: 19px;
         border-radius: 14px;
-        box-shadow: 0 5px 18px rgba(0,0,0,0.18);
     }
 
     div[data-testid="stMetricLabel"] {
-        color: #94a3b8 !important;
+        color: #cbd5e1 !important;
     }
 
     div[data-testid="stMetricValue"] {
@@ -92,26 +103,27 @@ st.markdown(
         font-weight: 700;
     }
 
-    /* Forms and containers */
+    /* Forms */
     div[data-testid="stForm"],
     div[data-testid="stExpander"] {
         background: #111c2e;
-        border: 1px solid #263750;
+        border: 1px solid #344760;
         border-radius: 14px;
         padding: 16px;
     }
 
-    /* Input fields */
+    /* Inputs */
     div[data-baseweb="input"] > div,
     div[data-baseweb="select"] > div,
     div[data-baseweb="textarea"] > div {
         background: #17243a !important;
-        border: 1px solid #344760 !important;
+        border: 1px solid #52657d !important;
         border-radius: 9px !important;
     }
 
     input, textarea {
-        color: #e8eef7 !important;
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
     }
 
     /* Buttons */
@@ -121,52 +133,43 @@ st.markdown(
         color: #ffffff !important;
         border: none;
         border-radius: 9px;
-        padding: 0.55rem 1.2rem;
         font-weight: 650;
-        transition: all 0.2s ease;
     }
 
-    .stButton > button:hover,
-    .stDownloadButton > button:hover {
-        background: linear-gradient(90deg, #0d9488, #2dd4bf);
-        box-shadow: 0 4px 16px rgba(45,212,191,0.2);
-        transform: translateY(-1px);
+    .stButton > button *,
+    .stDownloadButton > button * {
+        color: #ffffff !important;
     }
 
     /* Tables */
     div[data-testid="stDataFrame"] {
-        border: 1px solid #263750;
+        border: 1px solid #344760;
         border-radius: 12px;
-        overflow: hidden;
-    }
-
-    /* Alerts */
-    div[data-testid="stAlert"] {
-        border-radius: 10px;
     }
 
     /* Muted text */
     .small-muted {
-        color: #94a3b8;
-        font-size: 0.88rem;
+        color: #cbd5e1 !important;
     }
 
-    /* Divider */
     hr {
-        border-color: #263750;
+        border-color: #344760;
     }
 
     /* File uploader */
     section[data-testid="stFileUploader"] {
         background: #111c2e;
-        border: 1px dashed #3b536e;
+        border: 1px dashed #52657d;
         border-radius: 12px;
         padding: 12px;
     }
 
-    /* Links */
+    section[data-testid="stFileUploader"] * {
+        color: #e2e8f0 !important;
+    }
+
     a {
-        color: #2dd4bf !important;
+        color: #5eead4 !important;
     }
     </style>
     """,
