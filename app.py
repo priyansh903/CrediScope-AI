@@ -214,6 +214,62 @@ section[data-testid="stSidebar"] hr {
     a {
         color: #5eead4 !important;
     }
+
+    
+/* ===== Additional Text Contrast Fix ===== */
+
+/* Captions and helper text */
+[data-testid="stCaptionContainer"],
+[data-testid="stTooltipContent"],
+.stMarkdown small {
+    color: #cbd5e1 !important;
+}
+
+/* Tabs */
+button[data-baseweb="tab"] {
+    color: #cbd5e1 !important;
+}
+
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #5eead4 !important;
+}
+
+/* Radio buttons and checkboxes */
+div[data-testid="stRadio"] label,
+div[data-testid="stCheckbox"] label {
+    color: #e2e8f0 !important;
+}
+
+/* Select boxes and dropdowns */
+div[data-baseweb="select"] *,
+div[data-baseweb="popover"] * {
+    color: #f1f5f9 !important;
+}
+
+/* Placeholder text */
+input::placeholder,
+textarea::placeholder {
+    color: #aebed0 !important;
+    opacity: 1 !important;
+}
+
+/* Data tables */
+div[data-testid="stDataFrame"] * {
+    color: #e2e8f0 !important;
+}
+
+/* Expander labels */
+div[data-testid="stExpander"] summary {
+    color: #ffffff !important;
+}
+
+/* Disabled text */
+.stApp [disabled],
+.stApp [aria-disabled="true"] {
+    color: #bdc9d8 !important;
+    -webkit-text-fill-color: #bdc9d8 !important;
+}
+
     </style>
     """,
     unsafe_allow_html=True,
