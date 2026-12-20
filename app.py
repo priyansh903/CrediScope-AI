@@ -23,7 +23,9 @@ st.set_page_config(
 MODEL_PATH = "creditscope_model.pkl"
 
 # ---------------------------- Styling -----------------------
-  
+
+
+# ---------------------------- Styling -----------------------
 
 st.markdown(
     """
@@ -33,41 +35,42 @@ st.markdown(
         --surface: #111c2e;
         --surface-2: #17243a;
         --border: #344760;
-        --text: #f1f5f9;
-        --muted: #cbd5e1;
+        --text: #ffffff;
+        --muted: #e2e8f0;
         --teal: #2dd4bf;
     }
 
+    /* Main background */
     .stApp {
         background: linear-gradient(135deg, #0b1120, #101b2d);
-        color: #f1f5f9 !important;
+        color: #ffffff !important;
     }
 
-    /* Global text visibility */
+    /* Main text */
     .stApp p,
-    .stApp label,
     .stApp li,
-    .stApp span,
-    .stApp div,
-    .stApp small {
-        color: #e2e8f0;
-    }
-
+    .stApp small,
+    .stApp label,
     .stMarkdown,
     .stMarkdown p,
     .stMarkdown li,
-    .stMarkdown span {
-        color: #e2e8f0 !important;
-    }
-
-    .stCaption,
-    [data-testid="stCaptionContainer"] {
-        color: #cbd5e1 !important;
-    }
-
-    h1, h2, h3, h4, h5 {
+    .stMarkdown span,
+    [data-testid="stMarkdownContainer"] {
         color: #ffffff !important;
-        font-weight: 650 !important;
+    }
+
+    /* Headings */
+    h1, h2, h3, h4, h5, h6 {
+        color: #ffffff !important;
+        font-weight: 700 !important;
+    }
+
+    /* Secondary/helper text */
+    .stCaption,
+    [data-testid="stCaptionContainer"],
+    [data-testid="stTooltipContent"],
+    .small-muted {
+        color: #e2e8f0 !important;
     }
 
     .block-container {
@@ -76,57 +79,37 @@ st.markdown(
         max-width: 1400px;
     }
 
+    /* Sidebar */
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #0a1424 0%, #101e32 100%);
+        border-right: 1px solid #2b4059;
+    }
 
-    
-/* ===== Premium CrediScope Sidebar ===== */
-
-section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0a1424 0%, #101e32 100%);
-    border-right: 1px solid #2b4059;
-}
-
-section[data-testid="stSidebar"] > div {
-    padding-top: 1.5rem;
-}
-
-section[data-testid="stSidebar"] * {
-    color: #e2e8f0 !important;
-}
-
-/* Sidebar headings */
-section[data-testid="stSidebar"] h1,
-section[data-testid="stSidebar"] h2,
-section[data-testid="stSidebar"] h3 {
-    color: #ffffff !important;
-    font-weight: 700 !important;
-}
-
-/* Navigation labels */
-section[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    background: transparent;
-    border-radius: 9px;
-    padding: 9px 12px;
-    transition: all 0.2s ease;
-}
-
-/* Hover effect */
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-    background: #1c3049;
-}
-
-/* Selected navigation item */
-section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
-    background: #153b42;
-    border-left: 3px solid #2dd4bf;
-}
-
-/* Sidebar divider */
-section[data-testid="stSidebar"] hr {
-    border-color: #2b4059;
-}
+    section[data-testid="stSidebar"] > div {
+        padding-top: 1.5rem;
+    }
 
     section[data-testid="stSidebar"] * {
-        color: #e2e8f0 !important;
+        color: #ffffff !important;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] label {
+        background: transparent;
+        border-radius: 9px;
+        padding: 9px 12px;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+        background: #1c3049;
+    }
+
+    section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+        background: #153b42;
+        border-left: 3px solid #2dd4bf;
+    }
+
+    section[data-testid="stSidebar"] hr {
+        border-color: #2b4059;
     }
 
     /* Metrics */
@@ -138,7 +121,7 @@ section[data-testid="stSidebar"] hr {
     }
 
     div[data-testid="stMetricLabel"] {
-        color: #cbd5e1 !important;
+        color: #e2e8f0 !important;
     }
 
     div[data-testid="stMetricValue"] {
@@ -146,7 +129,7 @@ section[data-testid="stSidebar"] hr {
         font-weight: 700;
     }
 
-    /* Forms */
+    /* Forms and expanders */
     div[data-testid="stForm"],
     div[data-testid="stExpander"] {
         background: #111c2e;
@@ -155,18 +138,56 @@ section[data-testid="stSidebar"] hr {
         padding: 16px;
     }
 
-    /* Inputs */
-    div[data-baseweb="input"] > div,
-    div[data-baseweb="select"] > div,
-    div[data-baseweb="textarea"] > div {
+    /* White input cells with dark readable values */
+    div[data-testid="stNumberInput"] input,
+    div[data-testid="stTextInput"] input,
+    div[data-testid="stTextArea"] textarea {
+        background: #ffffff !important;
+        color: #111827 !important;
+        -webkit-text-fill-color: #111827 !important;
+        opacity: 1 !important;
+        font-weight: 600 !important;
+    }
+
+    div[data-testid="stNumberInput"] div[data-baseweb="input"],
+    div[data-testid="stTextInput"] div[data-baseweb="input"] {
+        background: #ffffff !important;
+        border: 1px solid #52657d !important;
+        border-radius: 9px !important;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: #475569 !important;
+        -webkit-text-fill-color: #475569 !important;
+        opacity: 1 !important;
+    }
+
+    /* Select boxes */
+    div[data-baseweb="select"] > div {
         background: #17243a !important;
         border: 1px solid #52657d !important;
         border-radius: 9px !important;
     }
 
-    input, textarea {
+    div[data-baseweb="select"] *,
+    div[data-baseweb="popover"] * {
         color: #ffffff !important;
-        -webkit-text-fill-color: #ffffff !important;
+    }
+
+    /* Tabs */
+    button[data-baseweb="tab"] {
+        color: #e2e8f0 !important;
+    }
+
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #2dd4bf !important;
+    }
+
+    /* Radio and checkbox */
+    div[data-testid="stRadio"] label,
+    div[data-testid="stCheckbox"] label {
+        color: #ffffff !important;
     }
 
     /* Buttons */
@@ -184,21 +205,6 @@ section[data-testid="stSidebar"] hr {
         color: #ffffff !important;
     }
 
-    /* Tables */
-    div[data-testid="stDataFrame"] {
-        border: 1px solid #344760;
-        border-radius: 12px;
-    }
-
-    /* Muted text */
-    .small-muted {
-        color: #cbd5e1 !important;
-    }
-
-    hr {
-        border-color: #344760;
-    }
-
     /* File uploader */
     section[data-testid="stFileUploader"] {
         background: #111c2e;
@@ -208,101 +214,47 @@ section[data-testid="stSidebar"] hr {
     }
 
     section[data-testid="stFileUploader"] * {
-        color: #e2e8f0 !important;
+        color: #ffffff !important;
     }
 
+    /* Tables */
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #344760;
+        border-radius: 12px;
+    }
+
+    div[data-testid="stDataFrame"] * {
+        color: #ffffff !important;
+    }
+
+    /* Alerts and notices */
+    div[data-testid="stAlert"] * {
+        color: #ffffff !important;
+    }
+
+    /* Important highlighted values */
+    .stMarkdown strong,
+    .stMarkdown code {
+        color: #5eead4 !important;
+    }
+
+    /* Disabled text */
+    .stApp [disabled],
+    .stApp [aria-disabled="true"] {
+        color: #e2e8f0 !important;
+        -webkit-text-fill-color: #e2e8f0 !important;
+        opacity: 1 !important;
+    }
+
+    /* Links and dividers */
     a {
         color: #5eead4 !important;
     }
 
-    
-/* ===== Additional Text Contrast Fix ===== */
+    hr {
+        border-color: #344760;
+    }
 
-/* Captions and helper text */
-[data-testid="stCaptionContainer"],
-[data-testid="stTooltipContent"],
-.stMarkdown small {
-    color: #cbd5e1 !important;
-}
-
-/* Tabs */
-button[data-baseweb="tab"] {
-    color: #cbd5e1 !important;
-}
-
-button[data-baseweb="tab"][aria-selected="true"] {
-    color: #5eead4 !important;
-}
-
-/* Radio buttons and checkboxes */
-div[data-testid="stRadio"] label,
-div[data-testid="stCheckbox"] label {
-    color: #e2e8f0 !important;
-}
-
-/* Select boxes and dropdowns */
-div[data-baseweb="select"] *,
-div[data-baseweb="popover"] * {
-    color: #f1f5f9 !important;
-}
-
-/* Placeholder text */
-input::placeholder,
-textarea::placeholder {
-    color: #aebed0 !important;
-    opacity: 1 !important;
-}
-
-/* Data tables */
-div[data-testid="stDataFrame"] * {
-    color: #e2e8f0 !important;
-}
-
-/* Expander labels */
-div[data-testid="stExpander"] summary {
-    color: #ffffff !important;
-}
-
-/* Disabled text */
-.stApp [disabled],
-.stApp [aria-disabled="true"] {
-    color: #bdc9d8 !important;
-    -webkit-text-fill-color: #bdc9d8 !important;
-}
-/* Extracted PDF amounts — improve readability */
-.stApp [data-testid="stNumberInput"] input,
-.stApp [data-testid="stTextInput"] input {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
-    font-weight: 600 !important;
-}
-
-/* Extracted values displayed as text */
-.stApp [data-testid="stMarkdownContainer"] strong,
-.stApp [data-testid="stMarkdownContainer"] code {
-    color: #5eead4 !important;
-}
-
-/* Fix text inside number input fields */
-.stApp div[data-testid="stNumberInput"] input,
-.stApp div[data-testid="stNumberInput"] input[type="number"] {
-    color: #111827 !important;
-    -webkit-text-fill-color: #111827 !important;
-    opacity: 1 !important;
-    font-weight: 600 !important;
-}
-
-/* Keep the input background white */
-.stApp div[data-testid="stNumberInput"] div[data-baseweb="input"] {
-    background-color: #ffffff !important;
-}
-
-/* Fix disabled or prefilled number inputs too */
-.stApp div[data-testid="stNumberInput"] input:disabled {
-    color: #111827 !important;
-    -webkit-text-fill-color: #111827 !important;
-    opacity: 1 !important;
-}
     </style>
     """,
     unsafe_allow_html=True,
