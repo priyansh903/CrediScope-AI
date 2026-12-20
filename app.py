@@ -681,28 +681,87 @@ elif page == "Individual Credit Analysis":
     elif "last_prediction" in st.session_state:
         st.caption("Your previous result is retained for this session. Submit the form again to run a new analysis.")
 
+
 # --------------------- PDF Document Analysis ---------------
 elif page == "PDF Document Analysis":
     st.title("PDF Document Analysis")
     st.write("Upload a text-based PDF to extract supported personal financial fields.")
-    st.warning("PDF extraction depends on document labels and text quality. Scanned image-only PDFs may need OCR, which is not included in this version.")
-    uploaded_pdf = st.file_uploader("Upload a credit or financial report (PDF)", type=["pdf"], key="personal_pdf")
+
+    st.markdown("""
+    <div style="
+        background: #17243a;
+        border: 1px solid #2dd4bf;
+        border-left: 4px solid #2dd4bf;
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin: 12px 0 20px 0;
+    ">
+        <div style="color:#5eead4;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:5px;">
+            PDF EXTRACTION INFORMATION
+        </div>
+        <div style="color:#f1f5f9;font-size:14px;line-height:1.6;">
+            PDF extraction depends on document labels and text quality.
+            Scanned image-only PDFs may need OCR, which is not included
+            in this version.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <div style="
+        background:#17243a;
+        border:1px solid #344760;
+        border-radius:10px;
+        padding:12px 16px;
+        margin-bottom:10px;
+    ">
+        <div style="color:#5eead4;font-size:12px;font-weight:700;letter-spacing:1px;">
+            UPLOAD INSTRUCTIONS
+        </div>
+        <div style="color:#f1f5f9;font-size:14px;margin-top:5px;">
+            Upload a credit or financial report in PDF format.
+            Maximum file size: 200 MB.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    uploaded_pdf = st.file_uploader(
+        "Select your PDF document",
+        type=["pdf"],
+        key="personal_pdf"
+    )
+
     if uploaded_pdf is not None:
         try:
             extracted_text, extracted_values = parse_credit_pdf(uploaded_pdf)
             st.session_state["last_pdf_values"] = extracted_values
             st.session_state["last_pdf_name"] = uploaded_pdf.name
             st.subheader("Extracted information")
-            display_df = pd.DataFrame([{"Field": k, "Extracted value": money(v) if k not in ["Active accounts", "Overdue accounts"] else ("Not found" if v is None else int(v))} for k, v in extracted_values.items()])
+
+            display_df = pd.DataFrame([
+                {
+                    "Field": k,
+                    "Extracted value": (
+                        money(v) if k not in ["Active accounts", "Overdue accounts"]
+                        else ("Not found" if v is None else int(v))
+                    )
+                }
+                for k, v in extracted_values.items()
+            ])
+
             st.dataframe(display_df, use_container_width=True, hide_index=True)
+
             with st.expander("View extracted PDF text"):
                 st.text(extracted_text[:12000] if extracted_text else "No selectable text was found in this PDF.")
+
             if not extracted_text.strip():
                 st.error("No selectable text was found. This may be a scanned PDF; OCR support is not included yet.")
             else:
                 st.success("PDF text extraction completed. Check the extracted values against the original document.")
+
         except Exception as exc:
             st.error(f"Could not read this PDF: {exc}")
+
 
 # --------------------- Financial Health --------------------
 elif page == "Financial Health":
@@ -813,10 +872,26 @@ elif page == "Corporate Analysis":
         "ratios and test hypothetical cash-flow scenarios."
     )
 
-    st.warning(
-        "No trained corporate bankruptcy model is included. "
-        "These calculations are educational indicators, not bankruptcy predictions."
-    )
+
+st.markdown("""
+<div style="
+    background:#17243a;
+    border:1px solid #2dd4bf;
+    border-left:4px solid #2dd4bf;
+    border-radius:10px;
+    padding:14px 18px;
+    margin:12px 0 20px 0;
+">
+    <div style="color:#5eead4;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:5px;">
+        CORPORATE ANALYSIS NOTICE
+    </div>
+    <div style="color:#f1f5f9;font-size:14px;line-height:1.6;">
+        No trained corporate bankruptcy model is included.
+        These calculations are educational indicators, not bankruptcy predictions.
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
 
     corporate_tool = st.radio(
         "Corporate tools",
@@ -833,6 +908,26 @@ elif page == "Corporate Analysis":
             type=["pdf"],
             key="corporate_pdf"
         )
+
+        
+st.markdown("""
+<div style="
+    background:#17243a;
+    border:1px solid #344760;
+    border-radius:10px;
+    padding:12px 16px;
+    margin-bottom:10px;
+">
+    <div style="color:#5eead4;font-size:12px;font-weight:700;letter-spacing:1px;">
+        UPLOAD INSTRUCTIONS
+    </div>
+    <div style="color:#f1f5f9;font-size:14px;margin-top:5px;">
+        Upload a company financial statement in PDF format.
+        Maximum file size: 200 MB.
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
 
         if uploaded_corporate_pdf is not None:
 
