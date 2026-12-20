@@ -80,13 +80,15 @@ def parse_amount(text):
     cleaned = str(text).replace(",", "").replace("₹", "").replace("Rs.", "").replace("INR", "")
     match = re.search(r"-?\d+(?:\.\d+)?", cleaned)
     return float(match.group()) if match else None
- 
+
 def extract_labeled_value(text, labels):
     if not text:
         return None
 
-    # Normalize PDF text and unusual spaces
+    # Normalize PDF-extracted text
     text = str(text).replace("\xa0", " ")
+    text = text.replace("■", " ")
+    text = text.replace("\u25a0", " ")
     text = re.sub(r"[ \t]+", " ", text)
 
     for label in labels:
@@ -107,7 +109,6 @@ def extract_labeled_value(text, labels):
             return parse_amount(match.group(1))
 
     return None
-
 
 def money(value):
     return "Not found" if value is None else f"₹{value:,.2f}"
@@ -205,7 +206,7 @@ def render_credit_result(values):
         st.error(f"Could not complete the prediction or explanation: {exc}")
 
  
-def parse_credit_pdf(uploaded_file):
+ def parse_credit_pdf(uploaded_file):
     reader = PdfReader(uploaded_file)
 
     text_parts = [
@@ -214,6 +215,10 @@ def parse_credit_pdf(uploaded_file):
     ]
 
     full_text = "\n".join(text_parts)
+
+    # Remove unsupported currency symbols
+    full_text = full_text.replace("■", " ")
+    full_text = full_text.replace("\u25a0", " ")
 
     extracted = {
         "Monthly income": extract_labeled_value(
