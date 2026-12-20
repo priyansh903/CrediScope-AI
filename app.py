@@ -544,7 +544,32 @@ if page == "Overview":
     st.title("CrediScope AI")
     st.subheader("Explainable Credit Risk & Financial Health Intelligence")
     st.write("A modular research platform for exploring individual credit-risk prediction, document-based financial extraction, financial indicators and explainable machine learning.")
-    st.info("Educational research prototype only. It is not designed for real lending, investment, or credit decisions.")
+    st.markdown("""
+<div style="
+    background: #17243a;
+    border: 1px solid #2dd4bf;
+    border-left: 4px solid #2dd4bf;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 12px 0 20px 0;
+">
+    <div style="
+        color: #5eead4;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        margin-bottom: 5px;
+    ">EDUCATIONAL RESEARCH NOTICE</div>
+    <div style="
+        color: #f1f5f9;
+        font-size: 14px;
+        line-height: 1.6;
+    ">
+        This is an educational research prototype only. It is not designed
+        for real lending, investment, or credit decisions.
+    </div>
+</div>
+""", unsafe_allow_html=True)
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Training records", "30,000")
     c2.metric("Model input features", str(len(features)))
