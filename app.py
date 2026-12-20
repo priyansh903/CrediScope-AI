@@ -266,6 +266,7 @@ if submitted:
 
     st.divider()
     st.header("Prediction Analysis")
+    plt.close(fig)
          st.subheader("Why did the model make this prediction?")
 
 shap_values = explainer(input_df)
