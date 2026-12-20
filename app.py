@@ -80,14 +80,32 @@ def parse_amount(text):
     cleaned = str(text).replace(",", "").replace("₹", "").replace("Rs.", "").replace("INR", "")
     match = re.search(r"-?\d+(?:\.\d+)?", cleaned)
     return float(match.group()) if match else None
-
-
+ 
 def extract_labeled_value(text, labels):
+    if not text:
+        return None
+
+    # Normalize PDF text and unusual spaces
+    text = str(text).replace("\xa0", " ")
+    text = re.sub(r"[ \t]+", " ", text)
+
     for label in labels:
-        pattern = rf"{label}\s*[:\-]?\s*(?:₹|Rs\.?\s*)?([\d,]+(?:\.\d+)?)"
-        match = re.search(pattern, text, flags=re.IGNORECASE)
+        pattern = (
+            rf"{label}"
+            rf"[\s:：\-–—]*"
+            rf"(?:₹|Rs\.?\s*|INR\s*)?"
+            rf"([\d,]+(?:\.\d+)?)"
+        )
+
+        match = re.search(
+            pattern,
+            text,
+            flags=re.IGNORECASE
+        )
+
         if match:
             return parse_amount(match.group(1))
+
     return None
 
 
@@ -186,22 +204,73 @@ def render_credit_result(values):
     except Exception as exc:
         st.error(f"Could not complete the prediction or explanation: {exc}")
 
-
+ 
 def parse_credit_pdf(uploaded_file):
     reader = PdfReader(uploaded_file)
-    text_parts = []
-    for page in reader.pages:
-        text_parts.append(page.extract_text() or "")
+
+    text_parts = [
+        page.extract_text() or ""
+        for page in reader.pages
+    ]
+
     full_text = "\n".join(text_parts)
+
     extracted = {
-        "Monthly income": extract_labeled_value(full_text, [r"Monthly\s+Income", r"Monthly\s+Salary", r"Net\s+Monthly\s+Income"]),
-        "Credit card limit": extract_labeled_value(full_text, [r"Credit\s+Card\s+Limit", r"Total\s+Credit\s+Limit", r"Card\s+Limit"]),
-        "Credit card balance": extract_labeled_value(full_text, [r"Credit\s+Card\s+Balance", r"Outstanding\s+Card\s+Balance", r"Card\s+Outstanding"]),
-        "Personal loan balance": extract_labeled_value(full_text, [r"Personal\s+Loan\s+Balance", r"Personal\s+Loan\s+Outstanding", r"Loan\s+Balance"]),
-        "Active accounts": extract_labeled_value(full_text, [r"Active\s+Accounts", r"Number\s+of\s+Active\s+Accounts"]),
-        "Overdue accounts": extract_labeled_value(full_text, [r"Overdue\s+Accounts", r"Number\s+of\s+Overdue\s+Accounts"]),
+        "Monthly income": extract_labeled_value(
+            full_text,
+            [
+                r"Monthly\s+Income",
+                r"Monthly\s+Salary",
+                r"Net\s+Monthly\s+Income"
+            ]
+        ),
+
+        "Credit card limit": extract_labeled_value(
+            full_text,
+            [
+                r"Credit\s+Card\s+Limit",
+                r"Total\s+Credit\s+Limit",
+                r"Card\s+Limit"
+            ]
+        ),
+
+        "Credit card balance": extract_labeled_value(
+            full_text,
+            [
+                r"Credit\s+Card\s+Balance",
+                r"Outstanding\s+Card\s+Balance",
+                r"Card\s+Outstanding"
+            ]
+        ),
+
+        "Personal loan balance": extract_labeled_value(
+            full_text,
+            [
+                r"Personal\s+Loan\s+Balance",
+                r"Personal\s+Loan\s+Outstanding",
+                r"Loan\s+Balance"
+            ]
+        ),
+
+        "Active accounts": extract_labeled_value(
+            full_text,
+            [
+                r"Active\s+Accounts",
+                r"Number\s+of\s+Active\s+Accounts"
+            ]
+        ),
+
+        "Overdue accounts": extract_labeled_value(
+            full_text,
+            [
+                r"Overdue\s+Accounts",
+                r"Number\s+of\s+Overdue\s+Accounts"
+            ]
+        ),
     }
+
     return full_text, extracted
+
 
 
 def calculate_personal_indicators(extracted):
