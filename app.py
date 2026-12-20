@@ -288,7 +288,17 @@ st.markdown(
     -webkit-text-fill-color: #ffffff !important;
 }
 
+/* PDF uploader text contrast */
+.stApp [data-testid="stFileUploader"] * {
+    color: #17243a !important;
+    -webkit-text-fill-color: #17243a !important;
+    opacity: 1 !important;
+}
 
+.stApp [data-testid="stFileUploader"] button {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
     
 
     </style>
