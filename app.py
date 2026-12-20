@@ -23,25 +23,156 @@ st.set_page_config(
 MODEL_PATH = "creditscope_model.pkl"
 
 # ---------------------------- Styling -----------------------
+  
 st.markdown(
     """
     <style>
-    .stApp { background: #f5f7fb; }
-    .block-container { padding-top: 1.7rem; padding-bottom: 2.5rem; max-width: 1250px; }
-    h1, h2, h3 { color: #142d4e; }
+    /* ===== CrediScope AI | Premium FinTech Theme ===== */
+
+    :root {
+        --bg: #0b1120;
+        --surface: #111c2e;
+        --surface-2: #17243a;
+        --border: #263750;
+        --text: #e8eef7;
+        --muted: #94a3b8;
+        --teal: #2dd4bf;
+        --gold: #d6b56d;
+    }
+
+    .stApp {
+        background: linear-gradient(135deg, #0b1120 0%, #101b2d 100%);
+        color: var(--text);
+    }
+
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+        max-width: 1400px;
+    }
+
+    /* Headings */
+    h1, h2, h3, h4 {
+        color: #f1f5f9 !important;
+        font-weight: 650 !important;
+        letter-spacing: -0.4px;
+    }
+
+    p, label, span {
+        color: inherit;
+    }
+
+    /* Sidebar */
+    section[data-testid="stSidebar"] {
+        background: #0d1728;
+        border-right: 1px solid #263750;
+    }
+
+    section[data-testid="stSidebar"] h1,
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] h3 {
+        color: #e8eef7 !important;
+    }
+
+    /* Metric cards */
     div[data-testid="stMetric"] {
-        background: #ffffff; border: 1px solid #e3e9f2;
-        padding: 14px 16px; border-radius: 12px;
+        background: linear-gradient(145deg, #17243a, #111c2e);
+        border: 1px solid #2a3c55;
+        padding: 19px;
+        border-radius: 14px;
+        box-shadow: 0 5px 18px rgba(0,0,0,0.18);
     }
-    div[data-testid="stForm"] {
-        background: #ffffff; border: 1px solid #e3e9f2;
-        padding: 18px; border-radius: 12px;
+
+    div[data-testid="stMetricLabel"] {
+        color: #94a3b8 !important;
     }
-    .small-muted { color: #64748b; font-size: 0.9rem; }
+
+    div[data-testid="stMetricValue"] {
+        color: #2dd4bf !important;
+        font-weight: 700;
+    }
+
+    /* Forms and containers */
+    div[data-testid="stForm"],
+    div[data-testid="stExpander"] {
+        background: #111c2e;
+        border: 1px solid #263750;
+        border-radius: 14px;
+        padding: 16px;
+    }
+
+    /* Input fields */
+    div[data-baseweb="input"] > div,
+    div[data-baseweb="select"] > div,
+    div[data-baseweb="textarea"] > div {
+        background: #17243a !important;
+        border: 1px solid #344760 !important;
+        border-radius: 9px !important;
+    }
+
+    input, textarea {
+        color: #e8eef7 !important;
+    }
+
+    /* Buttons */
+    .stButton > button,
+    .stDownloadButton > button {
+        background: linear-gradient(90deg, #0f9f91, #14b8a6);
+        color: #ffffff !important;
+        border: none;
+        border-radius: 9px;
+        padding: 0.55rem 1.2rem;
+        font-weight: 650;
+        transition: all 0.2s ease;
+    }
+
+    .stButton > button:hover,
+    .stDownloadButton > button:hover {
+        background: linear-gradient(90deg, #0d9488, #2dd4bf);
+        box-shadow: 0 4px 16px rgba(45,212,191,0.2);
+        transform: translateY(-1px);
+    }
+
+    /* Tables */
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #263750;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    /* Alerts */
+    div[data-testid="stAlert"] {
+        border-radius: 10px;
+    }
+
+    /* Muted text */
+    .small-muted {
+        color: #94a3b8;
+        font-size: 0.88rem;
+    }
+
+    /* Divider */
+    hr {
+        border-color: #263750;
+    }
+
+    /* File uploader */
+    section[data-testid="stFileUploader"] {
+        background: #111c2e;
+        border: 1px dashed #3b536e;
+        border-radius: 12px;
+        padding: 12px;
+    }
+
+    /* Links */
+    a {
+        color: #2dd4bf !important;
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
 
 # ---------------------------- Model -------------------------
 @st.cache_resource
