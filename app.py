@@ -725,6 +725,14 @@ elif page == "PDF Document Analysis":
     </div>
     """, unsafe_allow_html=True)
 
+    st.markdown("""
+<div style="background:#17243a;border:1px solid #344760;border-radius:10px;padding:12px 16px;margin-bottom:10px;">
+    <div style="color:#f1f5f9;font-size:14px;">
+        Maximum file size: 200 MB. Supported format: PDF.
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
     uploaded_pdf = st.file_uploader(
         "Select your PDF document",
         type=["pdf"],
