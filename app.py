@@ -928,13 +928,6 @@ elif page == "Corporate Analysis":
 
         if uploaded_corporate_pdf is not None:
 
-
-
-
-
-
-        if uploaded_corporate_pdf is not None:
-
             if st.button(
                 "Extract corporate financial data",
                 type="primary"
