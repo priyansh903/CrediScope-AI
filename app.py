@@ -1,15 +1,13 @@
-
 import streamlit as st
 import pandas as pd
 import joblib
+import sklearn
 import shap
 import matplotlib.pyplot as plt
-import sklearn
 
 # -------------------------------
 # PAGE CONFIGURATION
 # -------------------------------
-
 st.set_page_config(
     page_title="CrediScope AI",
     page_icon="📊",
@@ -19,21 +17,17 @@ st.set_page_config(
 # -------------------------------
 # LOAD MODEL
 # -------------------------------
-
 @st.cache_resource
 def load_model():
-    package = joblib.load("creditscope_model.pkl")
-    return package
+    return joblib.load("creditscope_model.pkl")
 
 package = load_model()
 model = package["model"]
-explainer = shap.TreeExplainer(model)
 features = package["features"]
 
 # -------------------------------
 # CUSTOM DESIGN
 # -------------------------------
-
 st.markdown("""
 <style>
 .stApp {
@@ -64,174 +58,105 @@ div[data-testid="stForm"] {
 # -------------------------------
 # HEADER
 # -------------------------------
-
 st.title("📊 CrediScope AI")
 st.markdown("### Explainable Credit Risk Intelligence")
-
 st.write(
     "A machine learning application for estimating "
     "credit card payment default probability."
 )
-
 st.info(
     "Educational prototype only. Uses historical Taiwanese "
     "credit card data. Not suitable for real lending decisions."
 )
-
 st.divider()
 
 # -------------------------------
 # SIDEBAR
 # -------------------------------
-
 st.sidebar.title("CrediScope AI")
 st.sidebar.caption("Machine Learning Dashboard")
-
 st.sidebar.markdown("---")
 st.sidebar.markdown("### Project Information")
 st.sidebar.write("Model: Random Forest")
 st.sidebar.write("Dataset: UCI Credit Card Default")
 st.sidebar.write(f"Features: {len(features)}")
-
 st.sidebar.markdown("---")
-st.sidebar.caption(
-    "Built with Python, Scikit-learn and Streamlit."
-)
+st.sidebar.caption("Built with Python, Scikit-learn, SHAP and Streamlit.")
 
 # -------------------------------
 # INPUT FORM
 # -------------------------------
-
 st.header("Customer Financial Profile")
 st.caption("Enter sample information to explore the model.")
 
 with st.form("customer_form"):
-
     st.subheader("1. Personal Information")
-
     col1, col2, col3 = st.columns(3)
 
     with col1:
         LIMIT_BAL = st.number_input(
-            "Credit Limit",
-            min_value=10000,
-            max_value=1000000,
-            value=200000,
-            step=10000
+            "Credit Limit", min_value=10000, max_value=1000000,
+            value=200000, step=10000
         )
-
     with col2:
         SEX = st.selectbox("Sex (dataset code)", [1, 2])
-
     with col3:
-        AGE = st.number_input(
-            "Age", min_value=21, max_value=79, value=30
-        )
+        AGE = st.number_input("Age", min_value=21, max_value=79, value=30)
 
     col1, col2 = st.columns(2)
-
     with col1:
-        EDUCATION = st.selectbox(
-            "Education code", [1, 2, 3, 4, 5, 6, 0]
-        )
-
+        EDUCATION = st.selectbox("Education code", [1, 2, 3, 4, 5, 6, 0])
     with col2:
-        MARRIAGE = st.selectbox(
-            "Marriage status code", [1, 2, 3, 0]
-        )
+        MARRIAGE = st.selectbox("Marriage status code", [1, 2, 3, 0])
 
     st.divider()
     st.subheader("2. Repayment History")
-
     st.caption(
         "-2: No consumption | -1: Paid duly | "
         "0: Revolving credit | 1 or above: Payment delay"
     )
+    pay_cols = st.columns(3)
+    PAY_0 = pay_cols[0].selectbox("PAY_0 – Recent", list(range(-2, 9)))
+    PAY_2 = pay_cols[1].selectbox("PAY_2", list(range(-2, 9)))
+    PAY_3 = pay_cols[2].selectbox("PAY_3", list(range(-2, 9)))
 
     pay_cols = st.columns(3)
-
-    PAY_0 = pay_cols[0].selectbox(
-        "PAY_0 – Recent", list(range(-2, 9))
-    )
-    PAY_2 = pay_cols[1].selectbox(
-        "PAY_2", list(range(-2, 9))
-    )
-    PAY_3 = pay_cols[2].selectbox(
-        "PAY_3", list(range(-2, 9))
-    )
-
-    pay_cols = st.columns(3)
-
     PAY_4 = pay_cols[0].selectbox("PAY_4", list(range(-2, 9)))
     PAY_5 = pay_cols[1].selectbox("PAY_5", list(range(-2, 9)))
     PAY_6 = pay_cols[2].selectbox("PAY_6", list(range(-2, 9)))
 
     st.divider()
     st.subheader("3. Bill Amounts")
+    bill_cols = st.columns(3)
+    BILL_AMT1 = bill_cols[0].number_input("Bill Amount 1", value=50000)
+    BILL_AMT2 = bill_cols[1].number_input("Bill Amount 2", value=45000)
+    BILL_AMT3 = bill_cols[2].number_input("Bill Amount 3", value=40000)
 
     bill_cols = st.columns(3)
-
-    BILL_AMT1 = bill_cols[0].number_input(
-        "Bill Amount 1", value=50000
-    )
-    BILL_AMT2 = bill_cols[1].number_input(
-        "Bill Amount 2", value=45000
-    )
-    BILL_AMT3 = bill_cols[2].number_input(
-        "Bill Amount 3", value=40000
-    )
-
-    bill_cols = st.columns(3)
-
-    BILL_AMT4 = bill_cols[0].number_input(
-        "Bill Amount 4", value=35000
-    )
-    BILL_AMT5 = bill_cols[1].number_input(
-        "Bill Amount 5", value=30000
-    )
-    BILL_AMT6 = bill_cols[2].number_input(
-        "Bill Amount 6", value=25000
-    )
+    BILL_AMT4 = bill_cols[0].number_input("Bill Amount 4", value=35000)
+    BILL_AMT5 = bill_cols[1].number_input("Bill Amount 5", value=30000)
+    BILL_AMT6 = bill_cols[2].number_input("Bill Amount 6", value=25000)
 
     st.divider()
     st.subheader("4. Previous Payment Amounts")
+    payment_cols = st.columns(3)
+    PAY_AMT1 = payment_cols[0].number_input("Payment Amount 1", min_value=0, value=5000)
+    PAY_AMT2 = payment_cols[1].number_input("Payment Amount 2", min_value=0, value=5000)
+    PAY_AMT3 = payment_cols[2].number_input("Payment Amount 3", min_value=0, value=4000)
 
     payment_cols = st.columns(3)
-
-    PAY_AMT1 = payment_cols[0].number_input(
-        "Payment Amount 1", min_value=0, value=5000
-    )
-    PAY_AMT2 = payment_cols[1].number_input(
-        "Payment Amount 2", min_value=0, value=5000
-    )
-    PAY_AMT3 = payment_cols[2].number_input(
-        "Payment Amount 3", min_value=0, value=4000
-    )
-
-    payment_cols = st.columns(3)
-
-    PAY_AMT4 = payment_cols[0].number_input(
-        "Payment Amount 4", min_value=0, value=4000
-    )
-    PAY_AMT5 = payment_cols[1].number_input(
-        "Payment Amount 5", min_value=0, value=3000
-    )
-    PAY_AMT6 = payment_cols[2].number_input(
-        "Payment Amount 6", min_value=0, value=3000
-    )
+    PAY_AMT4 = payment_cols[0].number_input("Payment Amount 4", min_value=0, value=4000)
+    PAY_AMT5 = payment_cols[1].number_input("Payment Amount 5", min_value=0, value=3000)
+    PAY_AMT6 = payment_cols[2].number_input("Payment Amount 6", min_value=0, value=3000)
 
     submitted = st.form_submit_button(
-        "🔍 Analyze Credit Risk",
-        type="primary",
-        use_container_width=True
+        "🔍 Analyze Credit Risk", type="primary", use_container_width=True
     )
 
 # -------------------------------
-# PREDICTION
+# PREDICTION AND INDIVIDUAL SHAP EXPLANATION
 # -------------------------------
-
 if submitted:
-
     customer_data = {
         "LIMIT_BAL": LIMIT_BAL,
         "SEX": SEX,
@@ -257,7 +182,6 @@ if submitted:
         "PAY_AMT5": PAY_AMT5,
         "PAY_AMT6": PAY_AMT6
     }
-
     input_df = pd.DataFrame([customer_data])[features]
 
     prediction = model.predict(input_df)[0]
@@ -266,63 +190,56 @@ if submitted:
 
     st.divider()
     st.header("Prediction Analysis")
-    plt.close(fig)
-         st.subheader("Why did the model make this prediction?")
-
-shap_values = explainer(input_df)
-default_shap_values = shap_values[:, :, default_index]
-
-fig = plt.figure()
-shap.plots.waterfall(default_shap_values[0], show=False)
-st.pyplot(fig, clear_figure=True)
-plt.close(fig)
-
     col1, col2 = st.columns(2)
 
     with col1:
-        st.metric(
-            "Estimated Default Probability",
-            f"{probability * 100:.2f}%"
-        )
-
+        st.metric("Estimated Default Probability", f"{probability * 100:.2f}%")
     with col2:
-        st.metric(
-            "Model Classification",
-            "Default" if prediction == 1 else "No Default"
-        )
+        st.metric("Model Classification", "Default" if prediction == 1 else "No Default")
 
     st.progress(float(probability))
-
     st.caption(
         "This probability is a model estimate, not a guarantee "
         "of future repayment behaviour."
     )
 
-# -------------------------------
-# MODEL EXPLAINABILITY
-# -------------------------------
+    # Individual SHAP explanation for the default (class 1) output
+    st.subheader("Why did the model make this prediction?")
+    try:
+        explainer = shap.TreeExplainer(model)
+        shap_values = explainer(input_df)
+        default_shap_values = shap_values[:, :, default_index]
 
+        fig, ax = plt.subplots(figsize=(10, 6))
+        shap.plots.waterfall(default_shap_values[0], show=False)
+        st.pyplot(fig, clear_figure=True)
+        plt.close(fig)
+
+        st.caption(
+            "SHAP values explain how each input moves this model's output "
+            "relative to its baseline. They show model associations, not causation."
+        )
+    except Exception as e:
+        st.error("The prediction was completed, but the SHAP explanation could not be generated.")
+        st.exception(e)
+
+# -------------------------------
+# GLOBAL MODEL EXPLAINABILITY
+# -------------------------------
 st.divider()
 st.header("Model Explainability")
 st.write(
     "Global feature importance indicates which variables "
     "contributed most to the Random Forest's overall decisions."
 )
-
 importance_df = pd.DataFrame({
     "Feature": features,
     "Importance": model.feature_importances_
 })
-
 importance_df = importance_df.sort_values(
     "Importance", ascending=False
 ).head(15)
-
-st.bar_chart(
-    importance_df.set_index("Feature"),
-    horizontal=True
-)
-
+st.bar_chart(importance_df.set_index("Feature"), horizontal=True)
 st.caption(
     "Global feature importance is not an explanation "
     "of an individual prediction."
@@ -331,13 +248,8 @@ st.caption(
 # -------------------------------
 # FOOTER
 # -------------------------------
-
 st.divider()
-
-st.markdown(
-    "**CrediScope AI** · Explainable Machine Learning Project"
-)
-
+st.markdown("**CrediScope AI** · Explainable Machine Learning Project")
 st.caption(
     f"Random Forest | Scikit-learn {sklearn.__version__} "
     "| Educational prototype"
