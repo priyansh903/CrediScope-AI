@@ -871,27 +871,25 @@ elif page == "Corporate Analysis":
         "Analyse company financial statements, calculate financial "
         "ratios and test hypothetical cash-flow scenarios."
     )
-
-
-st.markdown("""
-<div style="
-    background:#17243a;
-    border:1px solid #2dd4bf;
-    border-left:4px solid #2dd4bf;
-    border-radius:10px;
-    padding:14px 18px;
-    margin:12px 0 20px 0;
-">
-    <div style="color:#5eead4;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:5px;">
-        CORPORATE ANALYSIS NOTICE
+    
+    st.markdown("""
+    <div style="
+        background:#17243a;
+        border:1px solid #2dd4bf;
+        border-left:4px solid #2dd4bf;
+        border-radius:10px;
+        padding:14px 18px;
+        margin:12px 0 20px 0;
+    ">
+        <div style="color:#5eead4;font-size:12px;font-weight:700;letter-spacing:1px;margin-bottom:5px;">
+            CORPORATE ANALYSIS NOTICE
+        </div>
+        <div style="color:#f1f5f9;font-size:14px;line-height:1.6;">
+            No trained corporate bankruptcy model is included.
+            These calculations are educational indicators, not bankruptcy predictions.
+        </div>
     </div>
-    <div style="color:#f1f5f9;font-size:14px;line-height:1.6;">
-        No trained corporate bankruptcy model is included.
-        These calculations are educational indicators, not bankruptcy predictions.
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
+    """, unsafe_allow_html=True)
 
     corporate_tool = st.radio(
         "Corporate tools",
@@ -908,6 +906,9 @@ st.markdown("""
             type=["pdf"],
             key="corporate_pdf"
         )
+
+
+
 
         
 st.markdown("""
