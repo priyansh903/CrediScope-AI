@@ -299,6 +299,25 @@ st.markdown(
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
 }
+
+/* PDF uploader dark theme */
+.stApp [data-testid="stFileUploader"] section {
+    background-color: #17243a !important;
+    border: 1px dashed #2dd4bf !important;
+    border-radius: 10px !important;
+}
+
+.stApp [data-testid="stFileUploader"] section * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+}
+
+.stApp [data-testid="stFileUploader"] section button {
+    background-color: #2dd4bf !important;
+    color: #17243a !important;
+    -webkit-text-fill-color: #17243a !important;
+}
     
 
     </style>
