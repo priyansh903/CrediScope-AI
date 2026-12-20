@@ -269,7 +269,19 @@ div[data-testid="stExpander"] summary {
     color: #bdc9d8 !important;
     -webkit-text-fill-color: #bdc9d8 !important;
 }
+/* Extracted PDF amounts — improve readability */
+.stApp [data-testid="stNumberInput"] input,
+.stApp [data-testid="stTextInput"] input {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 600 !important;
+}
 
+/* Extracted values displayed as text */
+.stApp [data-testid="stMarkdownContainer"] strong,
+.stApp [data-testid="stMarkdownContainer"] code {
+    color: #5eead4 !important;
+}
     </style>
     """,
     unsafe_allow_html=True,
