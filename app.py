@@ -21,10 +21,7 @@ st.set_page_config(
 )
 
 MODEL_PATH = "creditscope_model.pkl"
-
-# ---------------------------- Styling -----------------------
-
-
+ 
 # ---------------------------- Styling -----------------------
 
 st.markdown(
@@ -254,6 +251,45 @@ st.markdown(
     hr {
         border-color: #344760;
     }
+
+    
+/* ===== Final PDF and Secondary Text Contrast Fix ===== */
+
+/* File uploader instructions and file-size limit */
+.stApp [data-testid="stFileUploader"] small,
+.stApp [data-testid="stFileUploader"] span,
+.stApp [data-testid="stFileUploader"] p,
+.stApp [data-testid="stFileUploader"] label,
+.stApp [data-testid="stFileUploader"] section {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+}
+
+/* Upload PDF headings and instructions */
+.stApp [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stMarkdownContainer"] li,
+.stApp [data-testid="stMarkdownContainer"] span {
+    color: #ffffff !important;
+}
+
+/* Captions and helper instructions */
+.stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stCaptionContainer"] * {
+    color: #e2e8f0 !important;
+    -webkit-text-fill-color: #e2e8f0 !important;
+    opacity: 1 !important;
+}
+
+/* Report and corporate analysis notices */
+.stApp [data-testid="stAlert"],
+.stApp [data-testid="stAlert"] * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+
+    
 
     </style>
     """,
