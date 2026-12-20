@@ -1,359 +1,483 @@
-import streamlit as st
-import pandas as pd
-import joblib
-import sklearn
-import shap
-import matplotlib.pyplot as plt
-from pypdf import PdfReader
-
-# -------------------------------
-# PAGE CONFIGURATION
-# -------------------------------
-st.set_page_config(
-    page_title="CrediScope AI",
-    page_icon="📊",
-    layout="wide"
-)
-
-# -------------------------------
-# LOAD MODEL
-# -------------------------------
-@st.cache_resource
-def load_model():
-    return joblib.load("creditscope_model.pkl")
-
-package = load_model()
-model = package["model"]
-features = package["features"]
-
-# -------------------------------
-# CUSTOM DESIGN
-# -------------------------------
-st.markdown("""
-<style>
-.stApp {
-    background-color: #F4F7FB;
-}
-.block-container {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
-}
-h1, h2, h3 {
-    color: #142D4E;
-}
-div[data-testid="stMetric"] {
-    background: white;
-    padding: 20px;
-    border-radius: 12px;
-    border: 1px solid #E2E8F0;
-}
-div[data-testid="stForm"] {
-    background: white;
-    padding: 22px;
-    border-radius: 14px;
-    border: 1px solid #E2E8F0;
-}
-</style>
-""", unsafe_allow_html=True)
-
-# -------------------------------
-# HEADER
-# -------------------------------
-st.title("📊 CrediScope AI")
-st.markdown("### Explainable Credit Risk Intelligence")
-st.write(
-    "A machine learning application for estimating "
-    "credit card payment default probability."
-)
-st.info(
-    "Educational prototype only. Uses historical Taiwanese "
-    "credit card data. Not suitable for real lending decisions."
-)
-st.divider()
-
-# -------------------------------
-# SIDEBAR
-# -------------------------------
-st.sidebar.title("CrediScope AI")
-st.sidebar.caption("Machine Learning Dashboard")
-st.sidebar.markdown("---")
-st.sidebar.markdown("### Project Information")
-st.sidebar.write("Model: Random Forest")
-st.sidebar.write("Dataset: UCI Credit Card Default")
-st.sidebar.write(f"Features: {len(features)}")
-st.sidebar.markdown("---")
-st.sidebar.caption("Built with Python, Scikit-learn, SHAP and Streamlit.")
-
-# -------------------------------
-# INPUT FORM
-# -------------------------------
-st.header("Customer Financial Profile")
-st.caption("Enter sample information to explore the model.")
-
-with st.form("customer_form"):
-    st.subheader("1. Personal Information")
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        LIMIT_BAL = st.number_input(
-            "Credit Limit", min_value=10000, max_value=1000000,
-            value=200000, step=10000
-        )
-    with col2:
-        SEX = st.selectbox("Sex (dataset code)", [1, 2])
-    with col3:
-        AGE = st.number_input("Age", min_value=21, max_value=79, value=30)
-
-    col1, col2 = st.columns(2)
-    with col1:
-        EDUCATION = st.selectbox("Education code", [1, 2, 3, 4, 5, 6, 0])
-    with col2:
-        MARRIAGE = st.selectbox("Marriage status code", [1, 2, 3, 0])
-
-    st.divider()
-    st.subheader("2. Repayment History")
-    st.caption(
-        "-2: No consumption | -1: Paid duly | "
-        "0: Revolving credit | 1 or above: Payment delay"
-    )
-    pay_cols = st.columns(3)
-    PAY_0 = pay_cols[0].selectbox("PAY_0 – Recent", list(range(-2, 9)))
-    PAY_2 = pay_cols[1].selectbox("PAY_2", list(range(-2, 9)))
-    PAY_3 = pay_cols[2].selectbox("PAY_3", list(range(-2, 9)))
-
-    pay_cols = st.columns(3)
-    PAY_4 = pay_cols[0].selectbox("PAY_4", list(range(-2, 9)))
-    PAY_5 = pay_cols[1].selectbox("PAY_5", list(range(-2, 9)))
-    PAY_6 = pay_cols[2].selectbox("PAY_6", list(range(-2, 9)))
-
-    st.divider()
-    st.subheader("3. Bill Amounts")
-    bill_cols = st.columns(3)
-    BILL_AMT1 = bill_cols[0].number_input("Bill Amount 1", value=50000)
-    BILL_AMT2 = bill_cols[1].number_input("Bill Amount 2", value=45000)
-    BILL_AMT3 = bill_cols[2].number_input("Bill Amount 3", value=40000)
-
-    bill_cols = st.columns(3)
-    BILL_AMT4 = bill_cols[0].number_input("Bill Amount 4", value=35000)
-    BILL_AMT5 = bill_cols[1].number_input("Bill Amount 5", value=30000)
-    BILL_AMT6 = bill_cols[2].number_input("Bill Amount 6", value=25000)
-
-    st.divider()
-    st.subheader("4. Previous Payment Amounts")
-    payment_cols = st.columns(3)
-    PAY_AMT1 = payment_cols[0].number_input("Payment Amount 1", min_value=0, value=5000)
-    PAY_AMT2 = payment_cols[1].number_input("Payment Amount 2", min_value=0, value=5000)
-    PAY_AMT3 = payment_cols[2].number_input("Payment Amount 3", min_value=0, value=4000)
-
-    payment_cols = st.columns(3)
-    PAY_AMT4 = payment_cols[0].number_input("Payment Amount 4", min_value=0, value=4000)
-    PAY_AMT5 = payment_cols[1].number_input("Payment Amount 5", min_value=0, value=3000)
-    PAY_AMT6 = payment_cols[2].number_input("Payment Amount 6", min_value=0, value=3000)
-
-    submitted = st.form_submit_button(
-        "🔍 Analyze Credit Risk", type="primary", use_container_width=True
-    )
-
-# -------------------------------
-# PREDICTION AND INDIVIDUAL SHAP EXPLANATION
-# -------------------------------
-if submitted:
-    customer_data = {
-        "LIMIT_BAL": LIMIT_BAL,
-        "SEX": SEX,
-        "EDUCATION": EDUCATION,
-        "MARRIAGE": MARRIAGE,
-        "AGE": AGE,
-        "PAY_0": PAY_0,
-        "PAY_2": PAY_2,
-        "PAY_3": PAY_3,
-        "PAY_4": PAY_4,
-        "PAY_5": PAY_5,
-        "PAY_6": PAY_6,
-        "BILL_AMT1": BILL_AMT1,
-        "BILL_AMT2": BILL_AMT2,
-        "BILL_AMT3": BILL_AMT3,
-        "BILL_AMT4": BILL_AMT4,
-        "BILL_AMT5": BILL_AMT5,
-        "BILL_AMT6": BILL_AMT6,
-        "PAY_AMT1": PAY_AMT1,
-        "PAY_AMT2": PAY_AMT2,
-        "PAY_AMT3": PAY_AMT3,
-        "PAY_AMT4": PAY_AMT4,
-        "PAY_AMT5": PAY_AMT5,
-        "PAY_AMT6": PAY_AMT6
-    }
-    input_df = pd.DataFrame([customer_data])[features]
-
-    prediction = model.predict(input_df)[0]
-    default_index = list(model.classes_).index(1)
-    probability = model.predict_proba(input_df)[0][default_index]
-
-    st.divider()
-    st.header("Prediction Analysis")
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.metric("Estimated Default Probability", f"{probability * 100:.2f}%")
-    with col2:
-        st.metric("Model Classification", "Default" if prediction == 1 else "No Default")
-
-    st.progress(float(probability))
-    st.caption(
-        "This probability is a model estimate, not a guarantee "
-        "of future repayment behaviour."
-    )
-
-    # Individual SHAP explanation for the default (class 1) output
-    st.subheader("Why did the model make this prediction?")
-    try:
-        explainer = shap.TreeExplainer(model)
-        shap_values = explainer(input_df)
-        default_shap_values = shap_values[:, :, default_index]
-
-        fig, ax = plt.subplots(figsize=(10, 6))
-        shap.plots.waterfall(default_shap_values[0], show=False)
-        st.pyplot(fig, clear_figure=True)
-        plt.close(fig)
-
-        st.caption(
-            "SHAP values explain how each input moves this model's output "
-            "relative to its baseline. They show model associations, not causation."
-        )
-    except Exception as e:
-        st.error("The prediction was completed, but the SHAP explanation could not be generated.")
-        st.exception(e)
-
-# -------------------------------
-# GLOBAL MODEL EXPLAINABILITY
-# -------------------------------
-st.divider()
-st.header("Model Explainability")
-st.write(
-    "Global feature importance indicates which variables "
-    "contributed most to the Random Forest's overall decisions."
-)
-importance_df = pd.DataFrame({
-    "Feature": features,
-    "Importance": model.feature_importances_
-})
-importance_df = importance_df.sort_values(
-    "Importance", ascending=False
-).head(15)
-st.bar_chart(importance_df.set_index("Feature"), horizontal=True)
-st.caption(
-    "Global feature importance is not an explanation "
-    "of an individual prediction."
-)
-
-# -------------------------------
-# PDF DOCUMENT ANALYSIS
-# -------------------------------
-
-st.divider()
-st.header("📄 Upload Financial Document")
-
-st.write(
-    "Upload an individual credit report in PDF format "
-    "to extract and review its text."
-)
-
-uploaded_file = st.file_uploader(
-    "Choose a PDF document",
-    type=["pdf"]
-)
-
-if uploaded_file is not None:
-    try:
-        pdf_reader = PdfReader(uploaded_file)
-
-        extracted_text = ""
-
-        for page in pdf_reader.pages:
-            extracted_text += page.extract_text() or ""
-
-        if extracted_text.strip():
-            st.success("PDF uploaded and text extracted successfully!")
-
-            st.subheader("Extracted Document Text")
-            st.text_area(
-                "PDF Content",
-                extracted_text,
-                height=300
-            )
-        else:
-            st.warning(
-                "No readable text found. "
-                "This may be a scanned PDF."
-            )
-
-    except Exception as e:
-        st.error(f"Could not read PDF: {e}")
-# -------------------------------
-# STRUCTURED FINANCIAL DATA EXTRACTION
-# -------------------------------
-
+import io
 import re
+from datetime import datetime
 
-if uploaded_file is not None and extracted_text.strip():
+import joblib
+import matplotlib.pyplot as plt
+import pandas as pd
+import shap
+import streamlit as st
+from pypdf import PdfReader
+import sklearn
 
-    st.divider()
-    st.header("📊 Extracted Financial Information")
-
-    text_data = extracted_text
-
-    def extract_value(pattern):
-        match = re.search(pattern, text_data, re.IGNORECASE)
-        return match.group(1) if match else "Not found"
-
-    monthly_income = extract_value(
-        r"Monthly income\s+INR\s*([\d,]+)"
-    )
-
-    active_accounts = extract_value(
-        r"Total active accounts:\s*(\d+)"
-    )
-
-    overdue_accounts = extract_value(
-        r"currently overdue:\s*(\d+)"
-    )
-
-    credit_limit = extract_value(
-        r"Credit card A\s+INR\s*([\d,]+)"
-    )
-
-    credit_balance = extract_value(
-        r"Credit card A\s+INR\s*[\d,]+\s+INR\s*([\d,]+)"
-    )
-
-    loan_balance = extract_value(
-        r"Personal loan B\s+INR\s*[\d,]+\s+INR\s*([\d,]+)"
-    )
-
-    st.subheader("Financial Summary")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.metric("Monthly Income", f"₹{monthly_income}")
-        st.metric("Credit Card Limit", f"₹{credit_limit}")
-        st.metric("Active Accounts", active_accounts)
-
-    with col2:
-        st.metric("Credit Card Balance", f"₹{credit_balance}")
-        st.metric("Personal Loan Balance", f"₹{loan_balance}")
-        st.metric("Overdue Accounts", overdue_accounts)
-
-    st.info(
-        "These values are extracted from the uploaded document. "
-        "Please verify them before using them for financial analysis."
-    )
-# -------------------------------
-# FOOTER
-# -------------------------------
-st.divider()
-st.markdown("**CrediScope AI** · Explainable Machine Learning Project")
-st.caption(
-    f"Random Forest | Scikit-learn {sklearn.__version__} "
-    "| Educational prototype"
+# ============================================================
+# CrediScope AI — multi-workspace educational research prototype
+# ============================================================
+st.set_page_config(
+    page_title="CrediScope AI | Financial Intelligence",
+    page_icon="📊",
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
+
+MODEL_PATH = "creditscope_model.pkl"
+
+# ---------------------------- Styling -----------------------
+st.markdown(
+    """
+    <style>
+    .stApp { background: #f5f7fb; }
+    .block-container { padding-top: 1.7rem; padding-bottom: 2.5rem; max-width: 1250px; }
+    h1, h2, h3 { color: #142d4e; }
+    div[data-testid="stMetric"] {
+        background: #ffffff; border: 1px solid #e3e9f2;
+        padding: 14px 16px; border-radius: 12px;
+    }
+    div[data-testid="stForm"] {
+        background: #ffffff; border: 1px solid #e3e9f2;
+        padding: 18px; border-radius: 12px;
+    }
+    .small-muted { color: #64748b; font-size: 0.9rem; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ---------------------------- Model -------------------------
+@st.cache_resource
+def load_model_package():
+    return joblib.load(MODEL_PATH)
+
+@st.cache_resource
+def load_shap_explainer(_model):
+    return shap.TreeExplainer(_model)
+
+model_package = None
+model_error = None
+try:
+    model_package = load_model_package()
+    model = model_package["model"]
+    features = model_package["features"]
+except Exception as exc:
+    model = None
+    features = []
+    model_error = str(exc)
+
+# ---------------------------- Helpers -----------------------
+def safe_divide(numerator, denominator):
+    if denominator is None or denominator == 0:
+        return None
+    return numerator / denominator
+
+
+def format_ratio(value, suffix="x"):
+    return "Not available" if value is None else f"{value:,.2f}{suffix}"
+
+
+def parse_amount(text):
+    if text is None:
+        return None
+    cleaned = str(text).replace(",", "").replace("₹", "").replace("Rs.", "").replace("INR", "")
+    match = re.search(r"-?\d+(?:\.\d+)?", cleaned)
+    return float(match.group()) if match else None
+
+
+def extract_labeled_value(text, labels):
+    for label in labels:
+        pattern = rf"{label}\s*[:\-]?\s*(?:₹|Rs\.?\s*)?([\d,]+(?:\.\d+)?)"
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match:
+            return parse_amount(match.group(1))
+    return None
+
+
+def money(value):
+    return "Not found" if value is None else f"₹{value:,.2f}"
+
+
+def make_credit_input(values):
+    return pd.DataFrame([values])[features]
+
+
+def credit_form():
+    st.subheader("Customer financial profile")
+    st.caption("Enter the 23 dataset-compatible fields. The model was trained on historical Taiwanese credit-card data.")
+    with st.form("credit_profile_form"):
+        st.markdown("**Personal information**")
+        c1, c2, c3 = st.columns(3)
+        limit_bal = c1.number_input("Credit limit", min_value=10000, max_value=1000000, value=200000, step=10000)
+        sex = c2.selectbox("Sex code (dataset)", [1, 2])
+        age = c3.number_input("Age", min_value=21, max_value=79, value=30)
+        c1, c2 = st.columns(2)
+        education = c1.selectbox("Education code", [1, 2, 3, 4, 5, 6, 0])
+        marriage = c2.selectbox("Marriage code", [1, 2, 3, 0])
+
+        st.markdown("**Repayment status history**")
+        st.caption("Dataset codes: -2 = no consumption, -1 = paid duly, 0 = revolving credit, positive values = payment delay level.")
+        pay_values = {}
+        pay_cols = st.columns(3)
+        for i, key in enumerate(["PAY_0", "PAY_2", "PAY_3"]):
+            pay_values[key] = pay_cols[i].selectbox(key, list(range(-2, 9)), index=2)
+        pay_cols = st.columns(3)
+        for i, key in enumerate(["PAY_4", "PAY_5", "PAY_6"]):
+            pay_values[key] = pay_cols[i].selectbox(key, list(range(-2, 9)), index=2)
+
+        st.markdown("**Recent bill amounts**")
+        bill_values = {}
+        bill_cols = st.columns(3)
+        defaults = [50000, 45000, 40000, 35000, 30000, 25000]
+        for i, key in enumerate([f"BILL_AMT{x}" for x in range(1, 7)]):
+            bill_values[key] = bill_cols[i % 3].number_input(key, value=defaults[i], step=1000, key=f"bill_{i}")
+            if i == 2:
+                bill_cols = st.columns(3)
+
+        st.markdown("**Previous payment amounts**")
+        payment_values = {}
+        payment_cols = st.columns(3)
+        payment_defaults = [5000, 5000, 4000, 4000, 3000, 3000]
+        for i, key in enumerate([f"PAY_AMT{x}" for x in range(1, 7)]):
+            payment_values[key] = payment_cols[i % 3].number_input(key, min_value=0, value=payment_defaults[i], step=500, key=f"payment_{i}")
+            if i == 2:
+                payment_cols = st.columns(3)
+
+        submitted = st.form_submit_button("Analyze credit risk", type="primary", use_container_width=True)
+
+    if submitted:
+        values = {
+            "LIMIT_BAL": limit_bal, "SEX": sex, "EDUCATION": education,
+            "MARRIAGE": marriage, "AGE": age, **pay_values,
+            **bill_values, **payment_values,
+        }
+        st.session_state["last_credit_input"] = values
+        return True
+    return False
+
+
+def render_credit_result(values):
+    if model is None:
+        st.error("The trained model could not be loaded. Check that creditscope_model.pkl is present in the repository.")
+        return
+    try:
+        input_df = make_credit_input(values)
+        prediction = int(model.predict(input_df)[0])
+        classes = list(model.classes_)
+        default_index = classes.index(1)
+        probability = float(model.predict_proba(input_df)[0][default_index])
+        st.session_state["last_prediction"] = {
+            "prediction": prediction,
+            "probability": probability,
+            "input": values,
+        }
+        st.divider()
+        st.subheader("Credit-risk result")
+        c1, c2 = st.columns(2)
+        c1.metric("Estimated default probability", f"{probability * 100:.2f}%")
+        c2.metric("Model classification", "Default class" if prediction == 1 else "Non-default class")
+        st.progress(probability)
+        st.caption("This is a model estimate for an educational prototype, not a real lending decision or a guarantee of future behaviour.")
+        with st.expander("View local SHAP explanation", expanded=True):
+            explainer = load_shap_explainer(model)
+            shap_values = explainer(input_df)
+            class_shap = shap_values[:, :, default_index]
+            fig, ax = plt.subplots(figsize=(9, 5))
+            shap.plots.waterfall(class_shap[0], show=False)
+            st.pyplot(plt.gcf(), clear_figure=True)
+            plt.close("all")
+    except Exception as exc:
+        st.error(f"Could not complete the prediction or explanation: {exc}")
+
+
+def parse_credit_pdf(uploaded_file):
+    reader = PdfReader(uploaded_file)
+    text_parts = []
+    for page in reader.pages:
+        text_parts.append(page.extract_text() or "")
+    full_text = "\n".join(text_parts)
+    extracted = {
+        "Monthly income": extract_labeled_value(full_text, [r"Monthly\s+Income", r"Monthly\s+Salary", r"Net\s+Monthly\s+Income"]),
+        "Credit card limit": extract_labeled_value(full_text, [r"Credit\s+Card\s+Limit", r"Total\s+Credit\s+Limit", r"Card\s+Limit"]),
+        "Credit card balance": extract_labeled_value(full_text, [r"Credit\s+Card\s+Balance", r"Outstanding\s+Card\s+Balance", r"Card\s+Outstanding"]),
+        "Personal loan balance": extract_labeled_value(full_text, [r"Personal\s+Loan\s+Balance", r"Personal\s+Loan\s+Outstanding", r"Loan\s+Balance"]),
+        "Active accounts": extract_labeled_value(full_text, [r"Active\s+Accounts", r"Number\s+of\s+Active\s+Accounts"]),
+        "Overdue accounts": extract_labeled_value(full_text, [r"Overdue\s+Accounts", r"Number\s+of\s+Overdue\s+Accounts"]),
+    }
+    return full_text, extracted
+
+
+def calculate_personal_indicators(extracted):
+    income = extracted.get("Monthly income")
+    limit_value = extracted.get("Credit card limit")
+    card_balance = extracted.get("Credit card balance")
+    loan_balance = extracted.get("Personal loan balance")
+    utilisation = safe_divide(card_balance, limit_value)
+    total_debt = None if card_balance is None and loan_balance is None else (card_balance or 0) + (loan_balance or 0)
+    debt_income = safe_divide(total_debt, income) if income is not None and total_debt is not None else None
+    return utilisation, total_debt, debt_income
+
+# ---------------------------- Sidebar -----------------------
+st.sidebar.title("📊 CrediScope AI")
+st.sidebar.caption("Financial Intelligence Workspace")
+st.sidebar.markdown("---")
+page = st.sidebar.radio(
+    "WORKSPACES",
+    [
+        "Overview",
+        "Individual Credit Analysis",
+        "PDF Document Analysis",
+        "Financial Health",
+        "Explainable AI",
+        "Reports",
+        "Corporate Analysis",
+    ],
+)
+st.sidebar.markdown("---")
+st.sidebar.caption("Random Forest · UCI Credit Card Default dataset")
+st.sidebar.caption(f"Model features available: {len(features)}")
+
+# ---------------------------- Overview ----------------------
+if page == "Overview":
+    st.title("CrediScope AI")
+    st.subheader("Explainable Credit Risk & Financial Health Intelligence")
+    st.write("A modular research platform for exploring individual credit-risk prediction, document-based financial extraction, financial indicators and explainable machine learning.")
+    st.info("Educational research prototype only. It is not designed for real lending, investment, or credit decisions.")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Training records", "30,000")
+    c2.metric("Model input features", str(len(features)))
+    c3.metric("Primary model", "Random Forest")
+    c4.metric("AI explainability", "SHAP")
+    st.markdown("### Workspaces")
+    cards = [
+        ("Individual Credit Analysis", "Run the existing credit-default model using its 23 compatible inputs."),
+        ("PDF Document Analysis", "Upload a PDF, extract supported fields and calculate basic personal-finance indicators."),
+        ("Financial Health", "Review income, debt, credit utilisation and overdue-account indicators."),
+        ("Explainable AI", "Explore global feature importance and the latest individual SHAP explanation."),
+        ("Reports", "Download a summary of the latest analysis."),
+        ("Corporate Analysis", "Explore company financial ratios and a cash-flow stress scenario."),
+    ]
+    cols = st.columns(2)
+    for index, (heading, description) in enumerate(cards):
+        with cols[index % 2]:
+            with st.container(border=True):
+                st.markdown(f"#### {heading}")
+                st.write(description)
+    st.markdown("### Model information")
+    st.write("The current prediction model uses 23 fields from the UCI Default of Credit Card Clients dataset. PDF-extracted values are analysed separately and are not automatically passed into this model because they do not contain the model's required inputs.")
+
+# --------------------- Individual Credit Analysis ----------
+elif page == "Individual Credit Analysis":
+    st.title("Individual Credit Analysis")
+    st.write("Enter the historical credit-profile variables expected by the trained Random Forest model.")
+    if model_error:
+        st.error(f"Model loading issue: {model_error}")
+    if credit_form():
+        render_credit_result(st.session_state["last_credit_input"])
+    elif "last_prediction" in st.session_state:
+        st.caption("Your previous result is retained for this session. Submit the form again to run a new analysis.")
+
+# --------------------- PDF Document Analysis ---------------
+elif page == "PDF Document Analysis":
+    st.title("PDF Document Analysis")
+    st.write("Upload a text-based PDF to extract supported personal financial fields.")
+    st.warning("PDF extraction depends on document labels and text quality. Scanned image-only PDFs may need OCR, which is not included in this version.")
+    uploaded_pdf = st.file_uploader("Upload a credit or financial report (PDF)", type=["pdf"], key="personal_pdf")
+    if uploaded_pdf is not None:
+        try:
+            extracted_text, extracted_values = parse_credit_pdf(uploaded_pdf)
+            st.session_state["last_pdf_values"] = extracted_values
+            st.session_state["last_pdf_name"] = uploaded_pdf.name
+            st.subheader("Extracted information")
+            display_df = pd.DataFrame([{"Field": k, "Extracted value": money(v) if k not in ["Active accounts", "Overdue accounts"] else ("Not found" if v is None else int(v))} for k, v in extracted_values.items()])
+            st.dataframe(display_df, use_container_width=True, hide_index=True)
+            with st.expander("View extracted PDF text"):
+                st.text(extracted_text[:12000] if extracted_text else "No selectable text was found in this PDF.")
+            if not extracted_text.strip():
+                st.error("No selectable text was found. This may be a scanned PDF; OCR support is not included yet.")
+            else:
+                st.success("PDF text extraction completed. Check the extracted values against the original document.")
+        except Exception as exc:
+            st.error(f"Could not read this PDF: {exc}")
+
+# --------------------- Financial Health --------------------
+elif page == "Financial Health":
+    st.title("Personal Financial Health")
+    st.write("Calculate simple indicators from extracted PDF information or enter values manually.")
+    source = st.radio("Data source", ["Use latest PDF extraction", "Enter values manually"], horizontal=True)
+    if source == "Use latest PDF extraction":
+        vals = st.session_state.get("last_pdf_values")
+        if not vals:
+            st.info("Upload a PDF in the PDF Document Analysis workspace first, or choose manual entry.")
+        else:
+            income, limit_value = vals.get("Monthly income"), vals.get("Credit card limit")
+            card_balance, loan_balance = vals.get("Credit card balance"), vals.get("Personal loan balance")
+            utilisation, total_debt, debt_income = calculate_personal_indicators(vals)
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Credit utilisation", "Not available" if utilisation is None else f"{utilisation * 100:.1f}%")
+            c2.metric("Total listed debt", money(total_debt))
+            c3.metric("Debt / monthly income", format_ratio(debt_income))
+            st.caption("Debt-to-income here is total listed debt divided by one month's income. It is a simple indicator, not a standardised underwriting ratio.")
+            if vals.get("Overdue accounts") is not None:
+                st.metric("Overdue accounts", int(vals["Overdue accounts"]))
+    else:
+        c1, c2 = st.columns(2)
+        income = c1.number_input("Monthly income (₹)", min_value=0.0, value=45000.0, step=1000.0)
+        limit_value = c2.number_input("Credit card limit (₹)", min_value=0.0, value=80000.0, step=1000.0)
+        c1, c2 = st.columns(2)
+        card_balance = c1.number_input("Credit card balance (₹)", min_value=0.0, value=18500.0, step=500.0)
+        loan_balance = c2.number_input("Personal loan balance (₹)", min_value=0.0, value=96000.0, step=1000.0)
+        utilisation = safe_divide(card_balance, limit_value)
+        total_debt = card_balance + loan_balance
+        debt_income = safe_divide(total_debt, income)
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Credit utilisation", "Not available" if utilisation is None else f"{utilisation * 100:.1f}%")
+        c2.metric("Total listed debt", money(total_debt))
+        c3.metric("Debt / monthly income", format_ratio(debt_income))
+        st.caption("These calculations are descriptive indicators only. They do not produce a validated credit score.")
+
+# --------------------- Explainable AI -----------------------
+elif page == "Explainable AI":
+    st.title("Explainable AI")
+    st.write("Understand model behaviour at both global and individual-prediction levels.")
+    if model is None:
+        st.error("The trained model is unavailable. Check creditscope_model.pkl.")
+    else:
+        st.subheader("Global feature importance")
+        importance_df = pd.DataFrame({"Feature": features, "Importance": model.feature_importances_}).sort_values("Importance", ascending=False).head(15)
+        st.bar_chart(importance_df.set_index("Feature"), horizontal=True)
+        st.caption("Global feature importance describes overall model usage. It does not explain one particular prediction or prove causation.")
+        latest = st.session_state.get("last_prediction")
+        if latest:
+            st.divider()
+            st.subheader("Latest individual prediction — SHAP")
+            st.write(f"Estimated default probability: **{latest['probability'] * 100:.2f}%**")
+            try:
+                input_df = make_credit_input(latest["input"])
+                default_index = list(model.classes_).index(1)
+                explanation = load_shap_explainer(model)(input_df)
+                class_explanation = explanation[:, :, default_index]
+                shap.plots.waterfall(class_explanation[0], show=False)
+                st.pyplot(plt.gcf(), clear_figure=True)
+                plt.close("all")
+            except Exception as exc:
+                st.error(f"Could not render the SHAP explanation: {exc}")
+        else:
+            st.info("Run an analysis in Individual Credit Analysis to see a local SHAP explanation here.")
+
+# --------------------- Reports ------------------------------
+elif page == "Reports":
+    st.title("Reports")
+    st.write("Create a simple downloadable summary of the latest analysis in this session.")
+    latest = st.session_state.get("last_prediction")
+    pdf_values = st.session_state.get("last_pdf_values")
+    report_lines = [
+        "CREDISCOPE AI — EDUCATIONAL ANALYSIS REPORT",
+        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        "",
+        "IMPORTANT: Educational prototype only. Not for real lending or financial decisions.",
+        "",
+    ]
+    if latest:
+        report_lines += [
+            "INDIVIDUAL CREDIT MODEL RESULT",
+            f"Classification: {'Default class' if latest['prediction'] == 1 else 'Non-default class'}",
+            f"Estimated default probability: {latest['probability'] * 100:.2f}%",
+            "Model: Random Forest trained on UCI Default of Credit Card Clients dataset.",
+            "",
+        ]
+    if pdf_values:
+        report_lines += ["PDF EXTRACTED VALUES", f"Source file: {st.session_state.get('last_pdf_name', 'Uploaded PDF')}"]
+        for key, value in pdf_values.items():
+            report_lines.append(f"{key}: {'Not found' if value is None else value}")
+        utilisation, total_debt, debt_income = calculate_personal_indicators(pdf_values)
+        report_lines += [f"Credit utilisation: {'Not available' if utilisation is None else f'{utilisation * 100:.2f}%'}", f"Total listed debt: {'Not available' if total_debt is None else total_debt}", f"Debt / monthly income: {'Not available' if debt_income is None else f'{debt_income:.2f}x'}"]
+    if not latest and not pdf_values:
+        st.info("No analysis is available yet. Run an individual analysis or upload a PDF first.")
+    else:
+        report_text = "\n".join(report_lines)
+        st.text_area("Report preview", report_text, height=300)
+        st.download_button("Download report (.txt)", data=report_text.encode("utf-8"), file_name="CrediScope_Analysis_Report.txt", mime="text/plain", type="primary")
+
+# --------------------- Corporate Analysis ------------------
+elif page == "Corporate Analysis":
+    st.title("Corporate Financial Analysis")
+    st.write("A separate workspace for company-level financial ratios and cash-flow stress testing.")
+    st.warning("A trained corporate bankruptcy-classification model is not currently included. This workspace provides ratio calculations and scenario analysis only; it does not predict bankruptcy.")
+    corporate_tool = st.radio("Corporate tools", ["Financial Health Score", "Cash-Flow Stress Simulator"], horizontal=True)
+
+    if corporate_tool == "Financial Health Score":
+        st.subheader("Company financial indicators")
+        st.caption("Enter figures for one company, using the same reporting period and currency throughout.")
+        with st.form("corporate_health_form"):
+            a, b, c = st.columns(3)
+            current_assets = a.number_input("Current assets", min_value=0.0, value=500000.0, step=10000.0)
+            current_liabilities = b.number_input("Current liabilities", min_value=0.0, value=250000.0, step=10000.0)
+            cash = c.number_input("Cash and cash equivalents", min_value=0.0, value=100000.0, step=5000.0)
+            a, b, c = st.columns(3)
+            revenue = a.number_input("Revenue / sales", min_value=0.0, value=1000000.0, step=10000.0)
+            net_income = b.number_input("Net income", value=80000.0, step=5000.0)
+            operating_profit = c.number_input("Operating profit", value=120000.0, step=5000.0)
+            a, b, c = st.columns(3)
+            total_debt_c = a.number_input("Total debt", min_value=0.0, value=300000.0, step=10000.0)
+            total_assets = b.number_input("Total assets", min_value=0.0, value=900000.0, step=10000.0)
+            shareholders_equity = c.number_input("Shareholders' equity", value=600000.0, step=10000.0)
+            a, b = st.columns(2)
+            working_capital = a.number_input("Working capital", value=250000.0, step=5000.0)
+            operating_cash_flow = b.number_input("Operating cash flow", value=100000.0, step=5000.0)
+            calculate_company = st.form_submit_button("Calculate financial indicators", type="primary", use_container_width=True)
+        if calculate_company:
+            ratios = {
+                "Current ratio": safe_divide(current_assets, current_liabilities),
+                "Cash ratio": safe_divide(cash, current_liabilities),
+                "Net profit margin": safe_divide(net_income, revenue),
+                "Operating profit margin": safe_divide(operating_profit, revenue),
+                "Debt / assets": safe_divide(total_debt_c, total_assets),
+                "Debt / equity": safe_divide(total_debt_c, shareholders_equity),
+                "Working capital / assets": safe_divide(working_capital, total_assets),
+                "Operating cash flow / debt": safe_divide(operating_cash_flow, total_debt_c),
+            }
+            st.session_state["corporate_ratios"] = ratios
+        ratios = st.session_state.get("corporate_ratios")
+        if ratios:
+            st.markdown("#### Calculated ratios")
+            ratio_df = pd.DataFrame([{"Indicator": k, "Value": "Not available" if v is None else (f"{v * 100:.2f}%" if "margin" in k.lower() or "assets" in k.lower() or "working capital" in k.lower() else f"{v:.2f}x")} for k, v in ratios.items()])
+            st.dataframe(ratio_df, use_container_width=True, hide_index=True)
+            st.caption("These are descriptive accounting ratios. No validated composite score or bankruptcy probability is generated.")
+
+    else:
+        st.subheader("Cash-flow stress simulator")
+        st.write("Test how a hypothetical change in collections or expenses affects monthly cash movement.")
+        a, b = st.columns(2)
+        opening_cash = a.number_input("Opening cash balance (₹)", min_value=0.0, value=500000.0, step=10000.0)
+        collections = b.number_input("Monthly cash collections (₹)", min_value=0.0, value=300000.0, step=10000.0)
+        a, b = st.columns(2)
+        operating_expenses = a.number_input("Monthly operating expenses (₹)", min_value=0.0, value=180000.0, step=5000.0)
+        loan_repayments = b.number_input("Monthly loan repayments (₹)", min_value=0.0, value=40000.0, step=5000.0)
+        a, b = st.columns(2)
+        other_outflows = a.number_input("Other monthly outflows (₹)", min_value=0.0, value=20000.0, step=5000.0)
+        months = b.slider("Simulation period (months)", min_value=1, max_value=12, value=6)
+        revenue_decline = st.slider("Collections decline (%)", min_value=0, max_value=80, value=10)
+        expense_increase = st.slider("Operating expense increase (%)", min_value=0, max_value=80, value=10)
+        if st.button("Run cash-flow simulation", type="primary", use_container_width=True):
+            rows = []
+            balance = opening_cash
+            stressed_collections = collections * (1 - revenue_decline / 100)
+            stressed_expenses = operating_expenses * (1 + expense_increase / 100)
+            for month in range(1, months + 1):
+                net_flow = stressed_collections - stressed_expenses - loan_repayments - other_outflows
+                balance += net_flow
+                rows.append({"Month": month, "Opening cash": balance - net_flow, "Collections": stressed_collections, "Total outflows": stressed_expenses + loan_repayments + other_outflows, "Net cash flow": net_flow, "Closing cash": balance})
+            simulation_df = pd.DataFrame(rows)
+            st.session_state["cashflow_simulation"] = simulation_df
+        simulation_df = st.session_state.get("cashflow_simulation")
+        if simulation_df is not None:
+            final_cash = float(simulation_df.iloc[-1]["Closing cash"])
+            c1, c2 = st.columns(2)
+            c1.metric("Projected closing cash", f"₹{final_cash:,.2f}")
+            c2.metric("Lowest projected cash", f"₹{simulation_df['Closing cash'].min():,.2f}")
+            st.line_chart(simulation_df.set_index("Month")[["Closing cash"]])
+            st.dataframe(simulation_df, use_container_width=True, hide_index=True)
+            st.caption("Scenario output is hypothetical and depends entirely on the assumptions entered. It is not a forecast.")
+
+# ---------------------------- Footer ------------------------
+st.divider()
+st.markdown("**CrediScope AI** · Explainable Credit Risk & Financial Intelligence")
+st.caption(f"Educational research prototype · Scikit-learn {sklearn.__version__} · Not for real-world lending or financial decisions")
