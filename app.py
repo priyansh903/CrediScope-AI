@@ -771,7 +771,13 @@ elif page == "Financial Health":
     if source == "Use latest PDF extraction":
         vals = st.session_state.get("last_pdf_values")
         if not vals:
-            st.info("Upload a PDF in the PDF Document Analysis workspace first, or choose manual entry.")
+            st.markdown("""
+<div style="background:#17243a;border:1px solid #2dd4bf;border-left:4px solid #2dd4bf;border-radius:10px;padding:14px 18px;margin:12px 0;">
+    <div style="color:#f1f5f9;font-size:14px;line-height:1.6;">
+        Upload a PDF in the PDF Document Analysis workspace first, or choose manual entry.
+    </div>
+</div>
+""", unsafe_allow_html=True)
         else:
             income, limit_value = vals.get("Monthly income"), vals.get("Credit card limit")
             card_balance, loan_balance = vals.get("Credit card balance"), vals.get("Personal loan balance")
