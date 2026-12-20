@@ -290,6 +290,65 @@ if uploaded_file is not None:
     except Exception as e:
         st.error(f"Could not read PDF: {e}")
 # -------------------------------
+# STRUCTURED FINANCIAL DATA EXTRACTION
+# -------------------------------
+
+import re
+
+if uploaded_file is not None and extracted_text.strip():
+
+    st.divider()
+    st.header("📊 Extracted Financial Information")
+
+    text_data = extracted_text
+
+    def extract_value(pattern):
+        match = re.search(pattern, text_data, re.IGNORECASE)
+        return match.group(1) if match else "Not found"
+
+    monthly_income = extract_value(
+        r"Monthly income\s+INR\s*([\d,]+)"
+    )
+
+    active_accounts = extract_value(
+        r"Total active accounts:\s*(\d+)"
+    )
+
+    overdue_accounts = extract_value(
+        r"currently overdue:\s*(\d+)"
+    )
+
+    credit_limit = extract_value(
+        r"Credit card A\s+INR\s*([\d,]+)"
+    )
+
+    credit_balance = extract_value(
+        r"Credit card A\s+INR\s*[\d,]+\s+INR\s*([\d,]+)"
+    )
+
+    loan_balance = extract_value(
+        r"Personal loan B\s+INR\s*[\d,]+\s+INR\s*([\d,]+)"
+    )
+
+    st.subheader("Financial Summary")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.metric("Monthly Income", f"₹{monthly_income}")
+        st.metric("Credit Card Limit", f"₹{credit_limit}")
+        st.metric("Active Accounts", active_accounts)
+
+    with col2:
+        st.metric("Credit Card Balance", f"₹{credit_balance}")
+        st.metric("Personal Loan Balance", f"₹{loan_balance}")
+        st.metric("Overdue Accounts", overdue_accounts)
+
+    st.info(
+        "These values are extracted from the uploaded document. "
+        "Please verify them before using them for financial analysis."
+    )
+# -------------------------------
 # FOOTER
 # -------------------------------
 st.divider()
