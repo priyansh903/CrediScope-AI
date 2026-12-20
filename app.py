@@ -4,6 +4,7 @@ import joblib
 import sklearn
 import shap
 import matplotlib.pyplot as plt
+from pypdf import PdfReader
 
 # -------------------------------
 # PAGE CONFIGURATION
@@ -245,6 +246,49 @@ st.caption(
     "of an individual prediction."
 )
 
+# -------------------------------
+# PDF DOCUMENT ANALYSIS
+# -------------------------------
+
+st.divider()
+st.header("📄 Upload Financial Document")
+
+st.write(
+    "Upload an individual credit report in PDF format "
+    "to extract and review its text."
+)
+
+uploaded_file = st.file_uploader(
+    "Choose a PDF document",
+    type=["pdf"]
+)
+
+if uploaded_file is not None:
+    try:
+        pdf_reader = PdfReader(uploaded_file)
+
+        extracted_text = ""
+
+        for page in pdf_reader.pages:
+            extracted_text += page.extract_text() or ""
+
+        if extracted_text.strip():
+            st.success("PDF uploaded and text extracted successfully!")
+
+            st.subheader("Extracted Document Text")
+            st.text_area(
+                "PDF Content",
+                extracted_text,
+                height=300
+            )
+        else:
+            st.warning(
+                "No readable text found. "
+                "This may be a scanned PDF."
+            )
+
+    except Exception as e:
+        st.error(f"Could not read PDF: {e}")
 # -------------------------------
 # FOOTER
 # -------------------------------
