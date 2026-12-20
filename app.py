@@ -76,11 +76,54 @@ st.markdown(
         max-width: 1400px;
     }
 
-    /* Sidebar */
-    section[data-testid="stSidebar"] {
-        background: #0d1728;
-        border-right: 1px solid #344760;
-    }
+
+    
+/* ===== Premium CrediScope Sidebar ===== */
+
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0a1424 0%, #101e32 100%);
+    border-right: 1px solid #2b4059;
+}
+
+section[data-testid="stSidebar"] > div {
+    padding-top: 1.5rem;
+}
+
+section[data-testid="stSidebar"] * {
+    color: #e2e8f0 !important;
+}
+
+/* Sidebar headings */
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3 {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+/* Navigation labels */
+section[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    background: transparent;
+    border-radius: 9px;
+    padding: 9px 12px;
+    transition: all 0.2s ease;
+}
+
+/* Hover effect */
+section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+    background: #1c3049;
+}
+
+/* Selected navigation item */
+section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+    background: #153b42;
+    border-left: 3px solid #2dd4bf;
+}
+
+/* Sidebar divider */
+section[data-testid="stSidebar"] hr {
+    border-color: #2b4059;
+}
 
     section[data-testid="stSidebar"] * {
         color: #e2e8f0 !important;
