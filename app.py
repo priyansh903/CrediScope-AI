@@ -254,6 +254,94 @@ def calculate_personal_indicators(extracted):
     debt_income = safe_divide(total_debt, income) if income is not None and total_debt is not None else None
     return utilisation, total_debt, debt_income
 
+
+def parse_corporate_pdf(uploaded_file):
+    reader = PdfReader(uploaded_file)
+
+    text_parts = [
+        page.extract_text() or ""
+        for page in reader.pages
+    ]
+
+    full_text = "\n".join(text_parts)
+    full_text = full_text.replace("■", " ")
+    full_text = full_text.replace("\u25a0", " ")
+
+    labels = {
+        "Current assets": [
+            r"Current\s+Assets",
+            r"Total\s+Current\s+Assets"
+        ],
+        "Current liabilities": [
+            r"Current\s+Liabilities",
+            r"Total\s+Current\s+Liabilities"
+        ],
+        "Cash and cash equivalents": [
+            r"Cash\s+and\s+Cash\s+Equivalents",
+            r"Cash\s+Equivalents",
+            r"Cash\s+Balance"
+        ],
+        "Revenue": [
+            r"Total\s+Revenue",
+            r"Revenue",
+            r"Net\s+Sales",
+            r"Sales"
+        ],
+        "Net income": [
+            r"Net\s+Income",
+            r"Net\s+Profit\s+After\s+Tax",
+            r"Profit\s+After\s+Tax",
+            r"PAT"
+        ],
+        "Operating profit": [
+            r"Operating\s+Profit",
+            r"Operating\s+Income",
+            r"EBIT"
+        ],
+        "Total debt": [
+            r"Total\s+Debt",
+            r"Total\s+Borrowings",
+            r"Total\s+Loans"
+        ],
+        "Total assets": [
+            r"Total\s+Assets"
+        ],
+        "Shareholders equity": [
+            r"Shareholders['’]?\s+Equity",
+            r"Total\s+Equity",
+            r"Share\s+Capital\s+and\s+Reserves"
+        ],
+        "Working capital": [
+            r"Working\s+Capital"
+        ],
+        "Operating cash flow": [
+            r"Operating\s+Cash\s+Flow",
+            r"Cash\s+Flow\s+from\s+Operating\s+Activities",
+            r"Net\s+Cash\s+from\s+Operating\s+Activities"
+        ],
+    }
+
+    extracted = {}
+
+    for field, field_labels in labels.items():
+        extracted[field] = extract_labeled_value(
+            full_text,
+            field_labels
+        )
+
+    # Calculate working capital if it was not explicitly reported.
+    if extracted["Working capital"] is None:
+        current_assets = extracted["Current assets"]
+        current_liabilities = extracted["Current liabilities"]
+
+        if current_assets is not None and current_liabilities is not None:
+            extracted["Working capital"] = (
+                current_assets - current_liabilities
+            )
+
+    return full_text, extracted
+
+
 # ---------------------------- Sidebar -----------------------
 st.sidebar.title("📊 CrediScope AI")
 st.sidebar.caption("Financial Intelligence Workspace")
@@ -436,86 +524,494 @@ elif page == "Reports":
         st.text_area("Report preview", report_text, height=300)
         st.download_button("Download report (.txt)", data=report_text.encode("utf-8"), file_name="CrediScope_Analysis_Report.txt", mime="text/plain", type="primary")
 
+ 
+ 
 # --------------------- Corporate Analysis ------------------
 elif page == "Corporate Analysis":
     st.title("Corporate Financial Analysis")
-    st.write("A separate workspace for company-level financial ratios and cash-flow stress testing.")
-    st.warning("A trained corporate bankruptcy-classification model is not currently included. This workspace provides ratio calculations and scenario analysis only; it does not predict bankruptcy.")
-    corporate_tool = st.radio("Corporate tools", ["Financial Health Score", "Cash-Flow Stress Simulator"], horizontal=True)
+    st.write(
+        "Analyse company financial statements, calculate financial "
+        "ratios and test hypothetical cash-flow scenarios."
+    )
+
+    st.warning(
+        "No trained corporate bankruptcy model is included. "
+        "These calculations are educational indicators, not bankruptcy predictions."
+    )
+
+    corporate_tool = st.radio(
+        "Corporate tools",
+        ["Financial Health Score", "Cash-Flow Stress Simulator"],
+        horizontal=True
+    )
 
     if corporate_tool == "Financial Health Score":
+
+        st.subheader("Upload company financial statement")
+
+        uploaded_corporate_pdf = st.file_uploader(
+            "Upload corporate financial statement (PDF)",
+            type=["pdf"],
+            key="corporate_pdf"
+        )
+
+        if uploaded_corporate_pdf is not None:
+
+            if st.button(
+                "Extract corporate financial data",
+                type="primary"
+            ):
+                try:
+                    corporate_text, corporate_values = parse_corporate_pdf(
+                        uploaded_corporate_pdf
+                    )
+
+                    st.session_state["corporate_pdf_values"] = corporate_values
+                    st.session_state["corporate_pdf_name"] = uploaded_corporate_pdf.name
+
+                    defaults = {
+                        "Current assets": 500000.0,
+                        "Current liabilities": 250000.0,
+                        "Cash and cash equivalents": 100000.0,
+                        "Revenue": 1000000.0,
+                        "Net income": 80000.0,
+                        "Operating profit": 120000.0,
+                        "Total debt": 300000.0,
+                        "Total assets": 900000.0,
+                        "Shareholders equity": 600000.0,
+                        "Working capital": 250000.0,
+                        "Operating cash flow": 100000.0,
+                    }
+
+                    widget_keys = {
+                        "Current assets": "corp_current_assets",
+                        "Current liabilities": "corp_current_liabilities",
+                        "Cash and cash equivalents": "corp_cash",
+                        "Revenue": "corp_revenue",
+                        "Net income": "corp_net_income",
+                        "Operating profit": "corp_operating_profit",
+                        "Total debt": "corp_total_debt",
+                        "Total assets": "corp_total_assets",
+                        "Shareholders equity": "corp_equity",
+                        "Working capital": "corp_working_capital",
+                        "Operating cash flow": "corp_operating_cash_flow",
+                    }
+
+                    for field, key in widget_keys.items():
+                        value = corporate_values.get(field)
+                        st.session_state[key] = (
+                            float(value) if value is not None
+                            else defaults[field]
+                        )
+
+                    st.success(
+                        "Corporate PDF processed. Review the extracted figures below."
+                    )
+
+                except Exception as exc:
+                    st.error(f"Could not process corporate PDF: {exc}")
+
+        corporate_values = st.session_state.get(
+            "corporate_pdf_values"
+        )
+
+        if corporate_values:
+            st.markdown("### Extracted corporate information")
+
+            display_df = pd.DataFrame([
+                {
+                    "Financial field": field,
+                    "Extracted value": money(value)
+                }
+                for field, value in corporate_values.items()
+            ])
+
+            st.dataframe(
+                display_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.caption(
+                "Please compare extracted figures with the original "
+                "financial statement and correct any inaccurate values."
+            )
+
+        st.divider()
         st.subheader("Company financial indicators")
-        st.caption("Enter figures for one company, using the same reporting period and currency throughout.")
+
+        defaults = {
+            "Current assets": 500000.0,
+            "Current liabilities": 250000.0,
+            "Cash and cash equivalents": 100000.0,
+            "Revenue": 1000000.0,
+            "Net income": 80000.0,
+            "Operating profit": 120000.0,
+            "Total debt": 300000.0,
+            "Total assets": 900000.0,
+            "Shareholders equity": 600000.0,
+            "Working capital": 250000.0,
+            "Operating cash flow": 100000.0,
+        }
+
+        widget_keys = {
+            "Current assets": "corp_current_assets",
+            "Current liabilities": "corp_current_liabilities",
+            "Cash and cash equivalents": "corp_cash",
+            "Revenue": "corp_revenue",
+            "Net income": "corp_net_income",
+            "Operating profit": "corp_operating_profit",
+            "Total debt": "corp_total_debt",
+            "Total assets": "corp_total_assets",
+            "Shareholders equity": "corp_equity",
+            "Working capital": "corp_working_capital",
+            "Operating cash flow": "corp_operating_cash_flow",
+        }
+
+        for field, key in widget_keys.items():
+            if key not in st.session_state:
+                st.session_state[key] = defaults[field]
+
+        st.caption(
+            "Review or edit the figures. Use the same reporting period "
+            "and currency throughout."
+        )
+
         with st.form("corporate_health_form"):
+
             a, b, c = st.columns(3)
-            current_assets = a.number_input("Current assets", min_value=0.0, value=500000.0, step=10000.0)
-            current_liabilities = b.number_input("Current liabilities", min_value=0.0, value=250000.0, step=10000.0)
-            cash = c.number_input("Cash and cash equivalents", min_value=0.0, value=100000.0, step=5000.0)
+
+            current_assets = a.number_input(
+                "Current assets",
+                min_value=0.0,
+                key="corp_current_assets"
+            )
+
+            current_liabilities = b.number_input(
+                "Current liabilities",
+                min_value=0.0,
+                key="corp_current_liabilities"
+            )
+
+            cash = c.number_input(
+                "Cash and cash equivalents",
+                min_value=0.0,
+                key="corp_cash"
+            )
+
             a, b, c = st.columns(3)
-            revenue = a.number_input("Revenue / sales", min_value=0.0, value=1000000.0, step=10000.0)
-            net_income = b.number_input("Net income", value=80000.0, step=5000.0)
-            operating_profit = c.number_input("Operating profit", value=120000.0, step=5000.0)
+
+            revenue = a.number_input(
+                "Revenue / sales",
+                min_value=0.0,
+                key="corp_revenue"
+            )
+
+            net_income = b.number_input(
+                "Net income",
+                key="corp_net_income"
+            )
+
+            operating_profit = c.number_input(
+                "Operating profit",
+                key="corp_operating_profit"
+            )
+
             a, b, c = st.columns(3)
-            total_debt_c = a.number_input("Total debt", min_value=0.0, value=300000.0, step=10000.0)
-            total_assets = b.number_input("Total assets", min_value=0.0, value=900000.0, step=10000.0)
-            shareholders_equity = c.number_input("Shareholders' equity", value=600000.0, step=10000.0)
+
+            total_debt_c = a.number_input(
+                "Total debt",
+                min_value=0.0,
+                key="corp_total_debt"
+            )
+
+            total_assets = b.number_input(
+                "Total assets",
+                min_value=0.0,
+                key="corp_total_assets"
+            )
+
+            shareholders_equity = c.number_input(
+                "Shareholders' equity",
+                key="corp_equity"
+            )
+
             a, b = st.columns(2)
-            working_capital = a.number_input("Working capital", value=250000.0, step=5000.0)
-            operating_cash_flow = b.number_input("Operating cash flow", value=100000.0, step=5000.0)
-            calculate_company = st.form_submit_button("Calculate financial indicators", type="primary", use_container_width=True)
+
+            working_capital = a.number_input(
+                "Working capital",
+                key="corp_working_capital"
+            )
+
+            operating_cash_flow = b.number_input(
+                "Operating cash flow",
+                key="corp_operating_cash_flow"
+            )
+
+            calculate_company = st.form_submit_button(
+                "Calculate financial indicators",
+                type="primary",
+                use_container_width=True
+            )
+
         if calculate_company:
+
             ratios = {
-                "Current ratio": safe_divide(current_assets, current_liabilities),
-                "Cash ratio": safe_divide(cash, current_liabilities),
-                "Net profit margin": safe_divide(net_income, revenue),
-                "Operating profit margin": safe_divide(operating_profit, revenue),
-                "Debt / assets": safe_divide(total_debt_c, total_assets),
-                "Debt / equity": safe_divide(total_debt_c, shareholders_equity),
-                "Working capital / assets": safe_divide(working_capital, total_assets),
-                "Operating cash flow / debt": safe_divide(operating_cash_flow, total_debt_c),
+                "Current ratio": safe_divide(
+                    current_assets, current_liabilities
+                ),
+                "Cash ratio": safe_divide(
+                    cash, current_liabilities
+                ),
+                "Net profit margin": safe_divide(
+                    net_income, revenue
+                ),
+                "Operating profit margin": safe_divide(
+                    operating_profit, revenue
+                ),
+                "Debt / assets": safe_divide(
+                    total_debt_c, total_assets
+                ),
+                "Debt / equity": safe_divide(
+                    total_debt_c, shareholders_equity
+                ),
+                "Working capital / assets": safe_divide(
+                    working_capital, total_assets
+                ),
+                "Operating cash flow / debt": safe_divide(
+                    operating_cash_flow, total_debt_c
+                ),
             }
+
             st.session_state["corporate_ratios"] = ratios
+
+            st.session_state["corporate_input_values"] = {
+                "Current assets": current_assets,
+                "Current liabilities": current_liabilities,
+                "Cash and equivalents": cash,
+                "Revenue": revenue,
+                "Net income": net_income,
+                "Operating profit": operating_profit,
+                "Total debt": total_debt_c,
+                "Total assets": total_assets,
+                "Shareholders equity": shareholders_equity,
+                "Working capital": working_capital,
+                "Operating cash flow": operating_cash_flow,
+            }
+
         ratios = st.session_state.get("corporate_ratios")
+
         if ratios:
-            st.markdown("#### Calculated ratios")
-            ratio_df = pd.DataFrame([{"Indicator": k, "Value": "Not available" if v is None else (f"{v * 100:.2f}%" if "margin" in k.lower() or "assets" in k.lower() or "working capital" in k.lower() else f"{v:.2f}x")} for k, v in ratios.items()])
-            st.dataframe(ratio_df, use_container_width=True, hide_index=True)
-            st.caption("These are descriptive accounting ratios. No validated composite score or bankruptcy probability is generated.")
+
+            st.markdown("### Calculated financial ratios")
+
+            ratio_df = pd.DataFrame([
+                {
+                    "Indicator": name,
+                    "Value": (
+                        "Not available" if value is None
+                        else (
+                            f"{value * 100:.2f}%"
+                            if "margin" in name.lower()
+                            or name == "Debt / assets"
+                            or name == "Working capital / assets"
+                            else f"{value:.2f}x"
+                        )
+                    )
+                }
+                for name, value in ratios.items()
+            ])
+
+            st.dataframe(
+                ratio_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.caption(
+                "These are descriptive accounting ratios. They do not "
+                "constitute a validated financial-health score or "
+                "bankruptcy prediction."
+            )
+
+            report = [
+                "CREDISCOPE AI — CORPORATE FINANCIAL ANALYSIS",
+                f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+                f"Source PDF: {st.session_state.get('corporate_pdf_name', 'Manual entry')}",
+                "",
+                "FINANCIAL RATIOS",
+            ]
+
+            for name, value in ratios.items():
+                report.append(
+                    f"{name}: {'Not available' if value is None else f'{value:.4f}'}"
+                )
+
+            report += [
+                "",
+                "Educational analysis only. Not a bankruptcy prediction."
+            ]
+
+            st.download_button(
+                "Download corporate analysis report",
+                data="\n".join(report).encode("utf-8"),
+                file_name="CrediScope_Corporate_Analysis.txt",
+                mime="text/plain",
+                type="primary"
+            )
 
     else:
+
         st.subheader("Cash-flow stress simulator")
-        st.write("Test how a hypothetical change in collections or expenses affects monthly cash movement.")
+
+        st.write(
+            "Test how hypothetical changes in collections and expenses "
+            "affect monthly cash movement."
+        )
+
         a, b = st.columns(2)
-        opening_cash = a.number_input("Opening cash balance (₹)", min_value=0.0, value=500000.0, step=10000.0)
-        collections = b.number_input("Monthly cash collections (₹)", min_value=0.0, value=300000.0, step=10000.0)
+
+        opening_cash = a.number_input(
+            "Opening cash balance (₹)",
+            min_value=0.0,
+            value=500000.0,
+            step=10000.0
+        )
+
+        collections = b.number_input(
+            "Monthly cash collections (₹)",
+            min_value=0.0,
+            value=300000.0,
+            step=10000.0
+        )
+
         a, b = st.columns(2)
-        operating_expenses = a.number_input("Monthly operating expenses (₹)", min_value=0.0, value=180000.0, step=5000.0)
-        loan_repayments = b.number_input("Monthly loan repayments (₹)", min_value=0.0, value=40000.0, step=5000.0)
+
+        operating_expenses = a.number_input(
+            "Monthly operating expenses (₹)",
+            min_value=0.0,
+            value=180000.0,
+            step=5000.0
+        )
+
+        loan_repayments = b.number_input(
+            "Monthly loan repayments (₹)",
+            min_value=0.0,
+            value=40000.0,
+            step=5000.0
+        )
+
         a, b = st.columns(2)
-        other_outflows = a.number_input("Other monthly outflows (₹)", min_value=0.0, value=20000.0, step=5000.0)
-        months = b.slider("Simulation period (months)", min_value=1, max_value=12, value=6)
-        revenue_decline = st.slider("Collections decline (%)", min_value=0, max_value=80, value=10)
-        expense_increase = st.slider("Operating expense increase (%)", min_value=0, max_value=80, value=10)
-        if st.button("Run cash-flow simulation", type="primary", use_container_width=True):
+
+        other_outflows = a.number_input(
+            "Other monthly outflows (₹)",
+            min_value=0.0,
+            value=20000.0,
+            step=5000.0
+        )
+
+        months = b.slider(
+            "Simulation period (months)",
+            min_value=1,
+            max_value=12,
+            value=6
+        )
+
+        revenue_decline = st.slider(
+            "Collections decline (%)",
+            min_value=0,
+            max_value=80,
+            value=10
+        )
+
+        expense_increase = st.slider(
+            "Operating expense increase (%)",
+            min_value=0,
+            max_value=80,
+            value=10
+        )
+
+        if st.button(
+            "Run cash-flow simulation",
+            type="primary",
+            use_container_width=True
+        ):
+
             rows = []
             balance = opening_cash
-            stressed_collections = collections * (1 - revenue_decline / 100)
-            stressed_expenses = operating_expenses * (1 + expense_increase / 100)
+
+            stressed_collections = (
+                collections * (1 - revenue_decline / 100)
+            )
+
+            stressed_expenses = (
+                operating_expenses * (1 + expense_increase / 100)
+            )
+
             for month in range(1, months + 1):
-                net_flow = stressed_collections - stressed_expenses - loan_repayments - other_outflows
+
+                net_flow = (
+                    stressed_collections
+                    - stressed_expenses
+                    - loan_repayments
+                    - other_outflows
+                )
+
+                previous_balance = balance
                 balance += net_flow
-                rows.append({"Month": month, "Opening cash": balance - net_flow, "Collections": stressed_collections, "Total outflows": stressed_expenses + loan_repayments + other_outflows, "Net cash flow": net_flow, "Closing cash": balance})
+
+                rows.append({
+                    "Month": month,
+                    "Opening cash": previous_balance,
+                    "Collections": stressed_collections,
+                    "Total outflows": (
+                        stressed_expenses
+                        + loan_repayments
+                        + other_outflows
+                    ),
+                    "Net cash flow": net_flow,
+                    "Closing cash": balance
+                })
+
             simulation_df = pd.DataFrame(rows)
+
             st.session_state["cashflow_simulation"] = simulation_df
+
         simulation_df = st.session_state.get("cashflow_simulation")
+
         if simulation_df is not None:
-            final_cash = float(simulation_df.iloc[-1]["Closing cash"])
+
+            final_cash = float(
+                simulation_df.iloc[-1]["Closing cash"]
+            )
+
             c1, c2 = st.columns(2)
-            c1.metric("Projected closing cash", f"₹{final_cash:,.2f}")
-            c2.metric("Lowest projected cash", f"₹{simulation_df['Closing cash'].min():,.2f}")
-            st.line_chart(simulation_df.set_index("Month")[["Closing cash"]])
-            st.dataframe(simulation_df, use_container_width=True, hide_index=True)
-            st.caption("Scenario output is hypothetical and depends entirely on the assumptions entered. It is not a forecast.")
+
+            c1.metric(
+                "Projected closing cash",
+                f"₹{final_cash:,.2f}"
+            )
+
+            c2.metric(
+                "Lowest projected cash",
+                f"₹{simulation_df['Closing cash'].min():,.2f}"
+            )
+
+            st.line_chart(
+                simulation_df.set_index("Month")[["Closing cash"]]
+            )
+
+            st.dataframe(
+                simulation_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.caption(
+                "Scenario output is hypothetical and depends entirely "
+                "on the assumptions entered. It is not a forecast."
+            )
+           
 
 # ---------------------------- Footer ------------------------
 st.divider()
