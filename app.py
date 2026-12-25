@@ -343,6 +343,19 @@ div[data-testid="stExpander"] textarea {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
 }
+
+/* Corporate PDF success message */
+div[data-testid="stAlert"][data-alert-type="success"] {
+    background-color: #123047 !important;
+    border: 1px solid #20b8a5 !important;
+}
+
+div[data-testid="stAlert"][data-alert-type="success"] p,
+div[data-testid="stAlert"][data-alert-type="success"] span,
+div[data-testid="stAlert"][data-alert-type="success"] div {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
     
 
     </style>
