@@ -234,8 +234,35 @@ div[data-testid="stAlert"] {
 div[data-testid="stAlert"] p,
 div[data-testid="stAlert"] span,
 div[data-testid="stAlert"] div {
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
+    st.markdown("""
+<div style="
+    background: #17243a;
+    border: 1px solid #2dd4bf;
+    border-left: 4px solid #2dd4bf;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 12px 0;
+">
+    <div style="
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    ">
+        PDF EXTRACTION COMPLETED
+    </div>
+    <div style="
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        font-size: 14px;
+        line-height: 1.6;
+    ">
+        PDF text extraction completed successfully.
+        Please verify the extracted values against the original document.
+    </div>
+</div>
+""", unsafe_allow_html=True)
 }
 
     /* Important highlighted values */
