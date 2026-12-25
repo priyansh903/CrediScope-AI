@@ -327,6 +327,22 @@ div[data-testid="stAlert"] div {
     color: #17243a !important;
     -webkit-text-fill-color: #17243a !important;
 }
+
+/* Extracted PDF text - force white */
+div[data-testid="stExpander"] pre,
+div[data-testid="stExpander"] code,
+div[data-testid="stExpander"] [data-testid="stText"],
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] p {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+}
+
+/* Streamlit text area inside PDF viewer */
+div[data-testid="stExpander"] textarea {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
     
 
     </style>
