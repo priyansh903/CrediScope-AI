@@ -356,6 +356,23 @@ div[data-testid="stAlert"][data-alert-type="success"] div {
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
 }
+
+/* Force dark background on Streamlit alert boxes */
+.stApp div[data-testid="stAlert"],
+.stApp div[data-testid="stAlert"] div,
+.stApp div[data-testid="stAlert"] p,
+.stApp div[data-testid="stAlert"] span {
+    background-color: #17243a !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+}
+
+.stApp div[data-testid="stAlert"] {
+    border: 1px solid #2dd4bf !important;
+    border-radius: 10px !important;
+}
     
 
     </style>
