@@ -224,10 +224,19 @@ st.markdown(
         color: #ffffff !important;
     }
 
-    /* Alerts and notices */
-    div[data-testid="stAlert"] * {
-        color: #ffffff !important;
-    }
+    /* Success, warning and error message styling */
+div[data-testid="stAlert"] {
+    background: #17243a !important;
+    border: 1px solid #2dd4bf !important;
+    border-radius: 10px !important;
+}
+
+div[data-testid="stAlert"] p,
+div[data-testid="stAlert"] span,
+div[data-testid="stAlert"] div {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
 
     /* Important highlighted values */
     .stMarkdown strong,
@@ -794,7 +803,33 @@ elif page == "PDF Document Analysis":
             if not extracted_text.strip():
                 st.error("No selectable text was found. This may be a scanned PDF; OCR support is not included yet.")
             else:
-                st.success("PDF text extraction completed. Check the extracted values against the original document.")
+                st.markdown("""
+<div style="
+    background: #17243a;
+    border: 1px solid #2dd4bf;
+    border-left: 4px solid #2dd4bf;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 12px 0;
+">
+    <div style="
+        color: #5eead4;
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    ">
+        PDF EXTRACTION COMPLETED
+    </div>
+    <div style="
+        color: #f1f5f9;
+        font-size: 14px;
+        line-height: 1.6;
+    ">
+        PDF text extraction completed successfully.
+        Please verify the extracted values against the original document.
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
         except Exception as exc:
             st.error(f"Could not read this PDF: {exc}")
